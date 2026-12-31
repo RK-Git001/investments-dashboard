@@ -89,7 +89,21 @@ for t in tickers:
         max_date = series.index.max()
 
         s_1m = series.loc[series.index >= (max_date - pd.DateOffset(months=1))]
-@@ -60,11 +95,26 @@
+        s_3m = series.loc[series.index >= (max_date - pd.DateOffset(months=3))]
+        s_1y = series.loc[series.index >= (max_date - pd.DateOffset(years=1))]
+        s_3y = series.loc[series.index >= (max_date - pd.DateOffset(years=3))]
+        s_5y = series.loc[series.index >= (max_date - pd.DateOffset(years=5))]
+
+        metrics[t] = {
+            "high_1m": round(float(s_1m.max()), 4) if len(s_1m) else None,
+            "low_1m": round(float(s_1m.min()), 4) if len(s_1m) else None,
+            "high_3m": round(float(s_3m.max()), 4) if len(s_3m) else None,
+            "high_12m": round(float(s_1y.max()), 4) if len(s_1y) else None,
+            "high_3y": round(float(s_3y.max()), 4) if len(s_3y) else None,
+            "high_5y": round(float(s_5y.max()), 4) if len(s_5y) else None,
+            "high_all": round(float(series.max()), 4) if len(series) else None,
+        }
+        charts["1M"][t] = downsample(s_1m.values, 40)
         charts["3M"][t] = downsample(s_3m.values, 50)
         charts["1Y"][t] = downsample(s_1y.values, 60)
         charts["5Y"][t] = downsample(s_5y.values, 60)
@@ -118,7 +132,27 @@ for t in tickers:
     name = t
 
     try:
-@@ -92,34 +142,33 @@
+        tk = yf.Ticker(t)
+        info = tk.info or {}
+        name = info.get("shortName") or info.get("longName") or t
+        fi = tk.fast_info
+        lp = fi.get("lastPrice")
+        pc = fi.get("previousClose")
+        if lp is not None:
+            price = float(lp)
+        if pc is not None:
+            prev_close = float(pc)
+
+        intraday = tk.history(period="5d", interval="1m")
+        if not intraday.empty:
+            last_dt = intraday.index[-1]
+            if hasattr(last_dt, "tz_convert") and last_dt.tzinfo is not None:
+                ts_str = last_dt.tz_convert(NY_TZ).strftime("%Y-%m-%d %H:%M")
+            else:
+                ts_str = pd.Timestamp(last_dt).strftime("%Y-%m-%d %H:%M")
+        else:
+            daily = tk.history(period="5d")
+            if not daily.empty:
                 last_dt = daily.index[-1]
                 if hasattr(last_dt, "tz_convert") and last_dt.tzinfo is not None:
                     dt_ny = last_dt.tz_convert(NY_TZ)
