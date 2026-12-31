@@ -402,6 +402,9 @@ async function loadData() {
 }
 
 async function triggerGitHubWorkflow(workflowFile = 'update.yml') {
+  if (typeof workflowFile !== 'string' || !workflowFile.trim()) {
+    workflowFile = GH_WORKFLOW;
+  }
   let token = localStorage.getItem(GH_TOKEN_KEY);
   if (!token) {
     token = prompt(
@@ -465,7 +468,7 @@ function startCountdown() {
 }
 
 document.getElementById('refreshBtn').addEventListener('click', loadData);
-document.getElementById('triggerGhBtn').addEventListener('click', triggerGitHubWorkflow);
+document.getElementById('triggerGhBtn').addEventListener('click', () => triggerGitHubWorkflow(GH_WORKFLOW));
 document.getElementById('alertThreshold').addEventListener('change', e => {
   state.alertPct = parseFloat(e.target.value);
   localStorage.setItem(ALERT_KEY, String(state.alertPct));
