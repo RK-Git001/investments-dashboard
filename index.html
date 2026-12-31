@@ -405,8 +405,7 @@ async function triggerGitHubWorkflow() {
   let token = localStorage.getItem(GH_TOKEN_KEY);
   if (!token) {
     token = prompt(
-      'Paste a GitHub Fine-Grained Token (scoped to RK-Git001/investments-dashboard with Actions: Read and write).
-It is stored only in this browser's localStorage.'
+      `Paste a GitHub Fine-Grained Token (scoped to RK-Git001/investments-dashboard with Actions: Read and write).\nIt is stored only in this browser's localStorage.`
     );
     if (!token) return;
     localStorage.setItem(GH_TOKEN_KEY, token.trim());
