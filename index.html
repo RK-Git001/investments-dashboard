@@ -56,6 +56,7 @@
     transition: background 0.15s, border-color 0.15s;
   }
   button:hover, select:hover { background: var(--hover); border-color: var(--accent); }
+  button:disabled { opacity: 0.6; cursor: not-allowed; }
   button.primary { background: #0284c7; border-color: #0284c7; color: #fff; font-weight: 500; }
   button.primary:hover { background: #0369a1; }
   button.gh-btn { background: #1e293b; border-color: var(--accent); color: var(--accent); font-weight: 500; }
@@ -139,6 +140,7 @@
   <div class="title-area">
     <h1>Investments Dashboard — Analysis</h1>
     <div class="subtitle" id="statusText">Loading data.json from GitHub Pages...</div>
+    <a id="runLink" target="_blank" rel="noopener" style="display:none;color:var(--accent);font-size:12px;">View Run ↗</a>
   </div>
   <div class="controls">
     <div class="tf-group" id="tfGroup" title="Sparkline Chart Timeframe">
@@ -401,10 +403,11 @@ async function loadData() {
   render();
 }
 
-async function triggerGitHubWorkflow(workflowFile = 'update.yml') {
+async function triggerGitHubWorkflow(workflowFile = GH_WORKFLOW) {
   if (typeof workflowFile !== 'string' || !workflowFile.trim()) {
     workflowFile = GH_WORKFLOW;
   }
+
   let token = localStorage.getItem(GH_TOKEN_KEY);
   if (!token) {
     token = prompt(
@@ -415,42 +418,90 @@ async function triggerGitHubWorkflow(workflowFile = 'update.yml') {
     localStorage.setItem(GH_TOKEN_KEY, token);
   }
 
+  const btn = document.getElementById('triggerGhBtn');
+  const status = document.getElementById('statusText');
+  const dot = document.getElementById('statusDot');
+  const badge = document.getElementById('sourceBadge');
+  const runLink = document.getElementById('runLink');
+
   const headers = {
     Authorization: `Bearer ${token}`,
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
   };
 
-  const res = await fetch(
-    `https://api.github.com/repos/RK-Git001/investments-dashboard/actions/workflows/${workflowFile}/dispatches`,
-    { method: 'POST', headers, body: JSON.stringify({ ref: 'main' }) }
-  );
-
-  if (res.status === 401 || res.status === 403) {
-    localStorage.removeItem(GH_TOKEN_KEY);
-    throw new Error('GitHub token rejected; cleared from localStorage.');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ Triggering...';
   }
-  if (!res.ok) throw new Error(`Dispatch failed: ${res.status}`);
+  if (runLink) runLink.style.display = 'none';
 
-  const startedAt = Date.now();
-  for (let i = 0; i < 36; i++) {
-    await new Promise((r) => setTimeout(r, 5000));
-    const runsRes = await fetch(
-      `https://api.github.com/repos/RK-Git001/investments-dashboard/actions/runs?event=workflow_dispatch&per_page=5`,
-      { headers }
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${workflowFile}/dispatches`,
+      { method: 'POST', headers, body: JSON.stringify({ ref: 'main' }) }
     );
-    if (!runsRes.ok) continue;
-    const { workflow_runs = [] } = await runsRes.json();
-    const run = workflow_runs.find(
-      (r) => r.path?.endsWith(workflowFile) && new Date(r.created_at).getTime() >= startedAt - 15000
-    );
-    if (run && run.status === 'completed') {
-      if (run.conclusion !== 'success') throw new Error(`Workflow ${run.conclusion}`);
-      break;
+
+    if (res.status === 401 || res.status === 403) {
+      localStorage.removeItem(GH_TOKEN_KEY);
+      throw new Error('GitHub token rejected; cleared from localStorage.');
+    }
+    if (!res.ok) throw new Error(`Dispatch failed: ${res.status}`);
+
+    const triggeredAt = new Date().toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+    if (dot) dot.className = 'dot loading';
+    if (badge) badge.textContent = 'Queued';
+    if (status) status.textContent = `Workflow dispatched at ${triggeredAt} — waiting for run to complete...`;
+    if (btn) btn.textContent = '⏳ Running...';
+
+    const startedAt = Date.now();
+
+    for (let i = 0; i < 36; i++) {
+      await new Promise((r) => setTimeout(r, 5000));
+      const runsRes = await fetch(
+        `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/runs?event=workflow_dispatch&per_page=5`,
+        { headers }
+      );
+      if (!runsRes.ok) continue;
+      const { workflow_runs = [] } = await runsRes.json();
+      const run = workflow_runs.find(
+        (r) => r.path?.endsWith(workflowFile) && new Date(r.created_at).getTime() >= startedAt - 15000
+      );
+      if (run) {
+        if (runLink && run.html_url) {
+          runLink.href = run.html_url;
+          runLink.style.display = 'inline';
+        }
+        if (status && run.status !== 'completed') {
+          status.textContent = `Workflow ${run.status} (triggered at ${triggeredAt}) — refreshing when done...`;
+        }
+        if (run.status === 'completed') {
+          if (run.conclusion !== 'success') throw new Error(`Workflow ${run.conclusion}`);
+          break;
+        }
+      }
+    }
+
+    if (status) {
+      status.textContent = 'Run completed — reloading data.json...';
+    }
+
+    await loadData({ cacheBust: true });
+  } catch (err) {
+    if (dot) dot.className = 'dot error';
+    if (badge) badge.textContent = 'Trigger Failed';
+    if (status) status.textContent = `Fetch Live error: ${err.message}`;
+    throw err;
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '⚡ Fetch Live';
     }
   }
-
-  await loadData({ cacheBust: true });
 }
 
 function startCountdown() {
