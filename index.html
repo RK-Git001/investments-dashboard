@@ -15,6 +15,7 @@
     --accent: #38bdf8;
     --green: #34d399;
     --red: #f87171;
+    --amber: #fbbf24;
     --hover: #273549;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -31,7 +32,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
     padding: 14px 16px;
     background: var(--card);
     border: 1px solid var(--border);
@@ -47,19 +48,42 @@
   }
   .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
   .dot.loading { background: var(--accent); animation: pulse 1s infinite; }
-  .dot.error { background: #fbbf24; }
+  .dot.error { background: var(--amber); }
   @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
-  button {
+  button, select {
     background: #0f172a; color: var(--text); border: 1px solid var(--border);
-    border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer;
+    border-radius: 6px; padding: 6px 11px; font-size: 12px; cursor: pointer;
     transition: background 0.15s, border-color 0.15s;
   }
-  button:hover { background: var(--hover); border-color: var(--accent); }
+  button:hover, select:hover { background: var(--hover); border-color: var(--accent); }
   button.primary { background: #0284c7; border-color: #0284c7; color: #fff; font-weight: 500; }
   button.primary:hover { background: #0369a1; }
+  button.gh-btn { background: #1e293b; border-color: var(--accent); color: var(--accent); font-weight: 500; }
   .tf-group { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
   .tf-btn { border: none; border-radius: 0; padding: 5px 10px; background: #0f172a; color: var(--text-muted); font-size: 11px; font-weight: 600; }
   .tf-btn.active { background: var(--accent); color: #0f172a; }
+  .alert-banner {
+    display: none;
+    background: rgba(248, 113, 113, 0.12);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .alert-banner strong { color: var(--red); }
+  .alert-pill {
+    display: inline-block;
+    background: rgba(248, 113, 113, 0.18);
+    border: 1px solid rgba(248, 113, 113, 0.4);
+    color: #fecaca;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    margin: 2px 4px 2px 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
   .block-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 16px; overflow: hidden; }
   .block-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; background: var(--card-header); border-bottom: 1px solid var(--border); }
   .block-title { font-size: 14px; font-weight: 600; color: #e2e8f0; }
@@ -67,24 +91,45 @@
   .add-input { background: #0f172a; border: 1px solid var(--border); color: var(--text); padding: 4px 8px; border-radius: 5px; font-size: 12px; width: 105px; text-transform: uppercase; }
   .add-input:focus { outline: none; border-color: var(--accent); }
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  table { width: 100%; border-collapse: collapse; min-width: 1040px; }
-  th, td { padding: 8px 10px; border-bottom: 1px solid #263345; text-align: right; white-space: nowrap; }
+  table {
+    width: 100%;
+    min-width: 1160px;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  col.c-name { width: 210px; }
+  col.c-price { width: 88px; }
+  col.c-ts { width: 124px; }
+  col.c-1d { width: 76px; }
+  col.c-spark { width: 112px; }
+  col.c-stat { width: 76px; }
+  col.c-del { width: 38px; }
+  th, td {
+    padding: 8px 8px;
+    border-bottom: 1px solid #263345;
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   th { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; background: #1a2538; }
   th.left, td.left { text-align: left; }
   tr:hover td { background: var(--hover); }
+  tr.alert-row td { background: rgba(248, 113, 113, 0.08); }
+  tr.alert-row:hover td { background: rgba(248, 113, 113, 0.14); }
   tr:last-child td { border-bottom: none; }
-  .company-cell { max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
-  .company-name { font-weight: 500; color: #f8fafc; }
+  .company-name { font-weight: 500; color: #f8fafc; overflow: hidden; text-overflow: ellipsis; }
   .ticker-symbol { font-size: 11px; color: var(--accent); font-weight: 600; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .pending-tag { font-size: 10px; color: var(--amber); margin-left: 5px; }
   .num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
   .sub-pct { display: block; font-size: 10.5px; margin-top: 1px; }
   .pos { color: var(--green); }
   .neg { color: var(--red); }
   .muted { color: var(--text-muted); }
-  .ts { font-size: 11px; color: var(--text-muted); }
+  .ts { font-size: 11px; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   .remove-btn { background: transparent; border: none; color: var(--text-muted); font-size: 15px; padding: 2px 6px; line-height: 1; border-radius: 4px; }
   .remove-btn:hover { color: var(--red); background: rgba(248, 113, 113, 0.12); }
-  .spark-cell { width: 120px; text-align: center; }
+  .spark-cell { text-align: center; }
   .spark-svg { display: inline-block; vertical-align: middle; }
 </style>
 </head>
@@ -102,17 +147,31 @@
       <button class="tf-btn" data-tf="1Y">1Y</button>
       <button class="tf-btn" data-tf="5Y">5Y</button>
     </div>
+    <select id="alertThreshold" title="Highlight tickers dropped below this % from 3M High">
+      <option value="0">Alerts: Off</option>
+      <option value="-5">Alert: &lt; -5% vs 3M Hi</option>
+      <option value="-10" selected>Alert: &lt; -10% vs 3M Hi</option>
+      <option value="-15">Alert: &lt; -15% vs 3M Hi</option>
+      <option value="-20">Alert: &lt; -20% vs 3M Hi</option>
+    </select>
     <span class="badge"><span class="dot loading" id="statusDot"></span><span id="sourceBadge">Loading</span></span>
     <span class="badge" id="countdownBadge">Next check: 15:00</span>
     <button class="primary" id="refreshBtn">↻ Reload Data</button>
+    <button class="gh-btn" id="triggerGhBtn" title="Trigger GitHub Actions workflow to fetch fresh Yahoo Finance data">⚡ Fetch Live</button>
     <button id="resetBtn" title="Reset blocks & tickers to repo tickers.json">Reset Layout</button>
   </div>
 </div>
 
+<div class="alert-banner" id="alertBanner"></div>
 <div id="dashboardRoot"></div>
 
 <script>
 const STORAGE_KEY = 'gh_investments_blocks_v1';
+const ALERT_KEY = 'gh_investments_alert_pct_v1';
+const GH_TOKEN_KEY = 'gh_investments_pat_v1';
+const GH_OWNER = 'RK-Git001';
+const GH_REPO = 'investments-dashboard';
+const GH_WORKFLOW = 'update.yml';
 const REFRESH_INTERVAL_SEC = 15 * 60;
 
 let state = {
@@ -123,9 +182,12 @@ let state = {
   metrics: {},
   charts: { '1M': {}, '3M': {}, '1Y': {}, '5Y': {} },
   tf: '1M',
+  alertPct: parseFloat(localStorage.getItem(ALERT_KEY) ?? '-10'),
   secondsLeft: REFRESH_INTERVAL_SEC,
   timerId: null
 };
+
+document.getElementById('alertThreshold').value = String(state.alertPct);
 
 function saveBlocks() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state.blocks));
@@ -152,7 +214,7 @@ function pctClass(val) {
   return val >= 0 ? 'pos' : 'neg';
 }
 
-function makeSparkline(series, width = 104, height = 28) {
+function makeSparkline(series, width = 96, height = 26) {
   if (!series || series.length < 2) return `<span class="muted">—</span>`;
   const min = Math.min(...series);
   const max = Math.max(...series);
@@ -179,8 +241,12 @@ function renderCellWithPct(price, ref) {
 
 function render() {
   const root = document.getElementById('dashboardRoot');
+  const triggeredAlerts = [];
+  const seenAlerts = new Set();
+
   root.innerHTML = state.blocks.map(block => {
     const rowsHtml = block.tickers.map(ticker => {
+      const hasData = !!state.live[ticker];
       const name = state.names[ticker] || ticker;
       const live = state.live[ticker] || {};
       const m = state.metrics[ticker] || {};
@@ -189,10 +255,19 @@ function render() {
       const ts = live.timestamp || 'N/A';
       const sparkData = (state.charts[state.tf] && state.charts[state.tf][ticker]) || [];
 
-      return `<tr>
-        <td class="left company-cell" title="${name}">
+      const diff3m = pctFromRef(price, m.high_3m);
+      const isAlert = state.alertPct < 0 && diff3m !== null && diff3m <= state.alertPct;
+      if (isAlert && !seenAlerts.has(ticker)) {
+        seenAlerts.add(ticker);
+        triggeredAlerts.push({ ticker, diff3m });
+      }
+
+      const pendingBadge = hasData ? '' : `<span class="pending-tag" title="Add to tickers.json on GitHub &amp; run workflow to populate">pending sync</span>`;
+
+      return `<tr class="${isAlert ? 'alert-row' : ''}">
+        <td class="left" title="${name}">
           <div class="company-name">${name}</div>
-          <span class="ticker-symbol">${ticker}</span>
+          <span class="ticker-symbol">${ticker}</span>${pendingBadge}
         </td>
         <td class="num"><strong>${fmtPrice(price)}</strong></td>
         <td class="ts">${ts}</td>
@@ -221,6 +296,21 @@ function render() {
       </div>
       <div class="table-wrap">
         <table>
+          <colgroup>
+            <col class="c-name">
+            <col class="c-price">
+            <col class="c-ts">
+            <col class="c-1d">
+            <col class="c-spark">
+            <col class="c-stat">
+            <col class="c-stat">
+            <col class="c-stat">
+            <col class="c-stat">
+            <col class="c-stat">
+            <col class="c-stat">
+            <col class="c-stat">
+            <col class="c-del">
+          </colgroup>
           <thead>
             <tr>
               <th class="left">Name / Ticker</th>
@@ -235,7 +325,7 @@ function render() {
               <th>3Y High</th>
               <th>5Y High</th>
               <th>All Time</th>
-              <th style="width:42px;"></th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
@@ -245,6 +335,16 @@ function render() {
       </div>
     </div>`;
   }).join('');
+
+  const banner = document.getElementById('alertBanner');
+  if (triggeredAlerts.length > 0) {
+    triggeredAlerts.sort((a, b) => a.diff3m - b.diff3m);
+    banner.style.display = 'block';
+    banner.innerHTML = `<strong>⚠ Threshold Alert (&le; ${state.alertPct}% from 3M High):</strong> ` +
+      triggeredAlerts.map(a => `<span class="alert-pill">${a.ticker} ${fmtPct(a.diff3m)}</span>`).join('');
+  } else {
+    banner.style.display = 'none';
+  }
 }
 
 window.removeTicker = function(blockId, ticker) {
@@ -301,6 +401,48 @@ async function loadData() {
   render();
 }
 
+async function triggerGitHubWorkflow() {
+  let token = localStorage.getItem(GH_TOKEN_KEY);
+  if (!token) {
+    token = prompt(
+      'Paste a GitHub Fine-Grained Token (scoped to RK-Git001/investments-dashboard with Actions: Read and write).
+It is stored only in this browser's localStorage.'
+    );
+    if (!token) return;
+    localStorage.setItem(GH_TOKEN_KEY, token.trim());
+  }
+  const btn = document.getElementById('triggerGhBtn');
+  btn.textContent = 'Triggering...';
+  try {
+    const resp = await fetch(
+      `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${GH_WORKFLOW}/dispatches`,
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token.trim()}`,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ ref: 'main' })
+      }
+    );
+    if (resp.status === 204) {
+      btn.textContent = 'Started (~45s)';
+      setTimeout(() => { btn.textContent = '⚡ Fetch Live'; loadData(); }, 45000);
+    } else if (resp.status === 401 || resp.status === 403) {
+      localStorage.removeItem(GH_TOKEN_KEY);
+      alert('GitHub token rejected or missing Actions write permission. Token cleared — try again.');
+      btn.textContent = '⚡ Fetch Live';
+    } else {
+      alert(`GitHub API error: HTTP ${resp.status}`);
+      btn.textContent = '⚡ Fetch Live';
+    }
+  } catch (e) {
+    alert(`Request failed: ${e.message}`);
+    btn.textContent = '⚡ Fetch Live';
+  }
+}
+
 function startCountdown() {
   if (state.timerId) clearInterval(state.timerId);
   state.timerId = setInterval(() => {
@@ -316,12 +458,17 @@ function startCountdown() {
 }
 
 document.getElementById('refreshBtn').addEventListener('click', loadData);
+document.getElementById('triggerGhBtn').addEventListener('click', triggerGitHubWorkflow);
+document.getElementById('alertThreshold').addEventListener('change', e => {
+  state.alertPct = parseFloat(e.target.value);
+  localStorage.setItem(ALERT_KEY, String(state.alertPct));
+  render();
+});
 document.getElementById('resetBtn').addEventListener('click', () => {
   localStorage.removeItem(STORAGE_KEY);
   state.blocks = JSON.parse(JSON.stringify(state.defaultBlocks));
   render();
 });
-
 document.getElementById('tfGroup').addEventListener('click', e => {
   if (!e.target.matches('.tf-btn')) return;
   document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));

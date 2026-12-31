@@ -31,7 +31,6 @@ def downsample(vals, max_points=60):
 now_ny = datetime.now(NY_TZ)
 
 for t in tickers:
-    # Extract daily close series
     try:
         series = hist["Close"].dropna() if len(tickers) == 1 else hist[t]["Close"].dropna()
     except Exception:
@@ -62,10 +61,10 @@ for t in tickers:
         charts["1Y"][t] = downsample(s_1y.values, 60)
         charts["5Y"][t] = downsample(s_5y.values, 60)
 
-    # Fetch live/latest price, 1D move, and company name
     price = float(series.iloc[-1]) if not series.empty else None
     prev_close = float(series.iloc[-2]) if len(series) >= 2 else None
-    ts_str = max_date.strftime("%Y-%m-%d") if not series.empty else "N/A"
+    # Default fallback always includes time (16:00 close for mutual funds / EOD)
+    ts_str = f"{max_date.strftime('%Y-%m-%d')} 16:00" if not series.empty else "N/A"
     name = t
 
     try:
@@ -79,14 +78,27 @@ for t in tickers:
             price = float(lp)
         if pc is not None:
             prev_close = float(pc)
-        # Try 1m bar for accurate NY timestamp
-        intraday = tk.history(period="1d", interval="1m")
+
+        intraday = tk.history(period="5d", interval="1m")
         if not intraday.empty:
             last_dt = intraday.index[-1]
             if hasattr(last_dt, "tz_convert") and last_dt.tzinfo is not None:
                 ts_str = last_dt.tz_convert(NY_TZ).strftime("%Y-%m-%d %H:%M")
             else:
                 ts_str = pd.Timestamp(last_dt).strftime("%Y-%m-%d %H:%M")
+        else:
+            daily = tk.history(period="5d")
+            if not daily.empty:
+                last_dt = daily.index[-1]
+                if hasattr(last_dt, "tz_convert") and last_dt.tzinfo is not None:
+                    dt_ny = last_dt.tz_convert(NY_TZ)
+                    # Mutual funds often stamp midnight 00:00; display 16:00 close instead
+                    if dt_ny.hour == 0 and dt_ny.minute == 0:
+                        ts_str = f"{dt_ny.strftime('%Y-%m-%d')} 16:00"
+                    else:
+                        ts_str = dt_ny.strftime("%Y-%m-%d %H:%M")
+                else:
+                    ts_str = f"{pd.Timestamp(last_dt).strftime('%Y-%m-%d')} 16:00"
     except Exception:
         pass
 
