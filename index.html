@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-<!doctype html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -143,103 +142,6 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 </style>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Investments Dashboard</title>
-  <style>
-    :root {
-      --bg: #0d1117;
-      --panel: #161b22;
-      --border: #30363d;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --accent: #58a6ff;
-      --pos: #3fb950;
-      --neg: #f85149;
-    }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 16px;
-    }
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-    .badge {
-      padding: 4px 8px;
-      border-radius: 6px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      font-size: 12px;
-    }
-    .dot {
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      margin-right: 6px;
-      background: var(--pos);
-    }
-    .dot.error { background: var(--neg); }
-    .range-bar button, .topbar button {
-      background: var(--panel);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 6px 10px;
-      cursor: pointer;
-      font-size: 12px;
-    }
-    .range-bar button.active {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-    .table-wrap {
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--panel);
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-      white-space: nowrap;
-    }
-    th, td {
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--border);
-      text-align: right;
-    }
-    th:first-child, td:first-child { text-align: left; }
-    th.col-high, td.col-high { font-weight: 600; }
-    th.col-low, td.col-low {
-      color: var(--muted);
-      font-weight: 400;
-      font-size: 0.9em;
-      border-left: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    .pos { color: var(--pos); }
-    .neg { color: var(--neg); }
-    .pending { color: var(--muted); font-style: italic; }
-    .chart-card {
-      margin-top: 16px;
-      padding: 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--panel);
-    }
-    #syncError {
-      color: var(--neg);
-      font-size: 12px;
-    }
-  </style>
 </head>
 <body>
 
@@ -248,15 +150,7 @@
     <h1>Investments Dashboard — Analysis</h1>
     <div class="subtitle" id="statusText">Loading data.json from GitHub Pages...</div>
     <a id="runLink" target="_blank" rel="noopener" style="display:none;color:var(--accent);font-size:12px;">View Run ↗</a>
-  <div class="topbar">
-    <span class="badge"><span id="statusDot" class="dot"></span><span id="sourceBadge">Ready</span></span>
-    <span id="statusText" class="badge">Idle</span>
-    <span id="syncError"></span>
-    <button id="reloadBtn" type="button">↻ Reload Data</button>
-    <button id="fetchBtn" type="button">⚡ Fetch Live</button>
-    <button id="resetBtn" type="button">Reset Layout</button>
-    <div id="rangeBar" class="range-bar"></div>
-</div>
+  </div>
   <div class="controls">
     <div class="tf-group" id="tfGroup" title="Sparkline Chart Timeframe">
       <button class="tf-btn" data-tf="1D">1D</button>
@@ -524,18 +418,8 @@ async function updateTickersJsonOnGitHub(blockId, ticker, action) {
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
   };
-  <div class="table-wrap">
-    <table>
-      <thead id="tableHead"></thead>
-      <tbody id="tableBody"></tbody>
-    </table>
-  </div>
 
   const apiUrl = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/tickers.json`;
-  <div class="chart-card">
-    <div id="chartTitle" style="margin-bottom:8px;font-weight:600;">Select a ticker</div>
-    <canvas id="chartCanvas" width="900" height="220" style="width:100%;height:220px;"></canvas>
-  </div>
 
   for (let attempt = 0; attempt < 3; attempt++) {
     const getRes = await fetch(`${apiUrl}?ref=main&t=${Date.now()}`, {
@@ -545,28 +429,7 @@ async function updateTickersJsonOnGitHub(blockId, ticker, action) {
     if (getRes.status === 401 || getRes.status === 403) {
       localStorage.removeItem(GH_TOKEN_KEY);
       throw new Error('GitHub token rejected (check Contents + Actions Read/write permissions).');
-  <script>
-    const GH_OWNER = 'RK-Git001';
-    const GH_REPO = 'investments-dashboard';
-    const GH_BRANCH = 'main';
-    const GH_WORKFLOW = 'update.yml';
-    const TOKEN_KEY = 'gh_investments_pat_v1';
-    const BLOCKS_KEY = 'gh_investments_blocks_v1';
-
-    const RANGES = ['1D', '1M', 'YTD', '3M', '1Y', '5Y'];
-    const PERIOD_COLS = [
-      { key: '1m', label: '1M' },
-      { key: 'ytd', label: 'YTD' },
-      { key: '3m', label: '3M' },
-      { key: '1y', label: '1Y' },
-      { key: '5y', label: '5Y' },
-    ];
-
-    let state = { data: null, range: 'YTD', selectedTicker: null, syncQueue: Promise.resolve() };
-
-    function fmtNum(v) {
-      return (v === null || v === undefined || Number.isNaN(Number(v))) ? '—' : Number(v).toFixed(2);
-}
+    }
     if (!getRes.ok) throw new Error(`Failed to read tickers.json (${getRes.status})`);
 
     const fileMeta = await getRes.json();
@@ -583,11 +446,7 @@ async function updateTickersJsonOnGitHub(blockId, ticker, action) {
     } else if (action === 'remove' && block.tickers.includes(ticker)) {
       block.tickers = block.tickers.filter(t => t !== ticker);
       changed = true;
-    function fmtPct(v) {
-      if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
-      const n = Number(v);
-      return `${n >= 0 ? '+' : ''}${n.toFixed(2)}%`;
-}
+    }
 
     if (!changed) return false;
 
@@ -610,11 +469,7 @@ async function updateTickersJsonOnGitHub(blockId, ticker, action) {
     if (putRes.status === 401 || putRes.status === 403) {
       localStorage.removeItem(GH_TOKEN_KEY);
       throw new Error('GitHub token rejected on write (needs Contents: Read & write).');
-    async function readGitHubError(res, fallbackPrefix) {
-      let detail = '';
-      try { detail = (await res.text()).slice(0, 300); } catch (_) {}
-      return new Error(`${fallbackPrefix} (${res.status})${detail ? `: ${detail}` : ''}`);
-}
+    }
     if (!putRes.ok) throw new Error(`Failed to update tickers.json (${putRes.status})`);
     return true;
   }
@@ -642,18 +497,12 @@ function enqueueWatchlistSync(blockId, ticker, action) {
         await triggerGitHubWorkflow(GH_WORKFLOW);
       } else if (status) {
         status.textContent = `${ticker} already ${action === 'add' ? 'in' : 'absent from'} tickers.json.`;
-    function ensureGhToken() {
-      let token = localStorage.getItem(TOKEN_KEY);
-      if (!token) {
-        token = window.prompt('GitHub Fine-Grained PAT (Contents + Actions Read & write):');
-        if (token) localStorage.setItem(TOKEN_KEY, token.trim());
-}
+      }
     } catch (err) {
       if (dot) dot.className = 'dot error';
       if (badge) badge.textContent = 'Sync Failed';
       if (status) status.textContent = `Saved locally, GitHub sync failed: ${err.message}`;
-      return token ? token.trim() : null;
-}
+    }
   });
 }
 
@@ -755,35 +604,7 @@ async function triggerGitHubWorkflow(workflowFile = GH_WORKFLOW) {
     if (res.status === 401 || res.status === 403) {
       localStorage.removeItem(GH_TOKEN_KEY);
       throw new Error('GitHub token rejected; cleared from localStorage.');
-    async function updateTickersJsonOnGitHub(blockId, ticker, action) {
-      const token = ensureGhToken();
-      if (!token) throw new Error('Missing GitHub token');
-      const url = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/tickers.json?ref=${GH_BRANCH}`;
-      const getRes = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-      if (!getRes.ok) throw await readGitHubError(getRes, 'Failed to read tickers.json');
-      const fileJson = await getRes.json();
-      const parsed = JSON.parse(atob(fileJson.content.replace(/\n/g, '')));
-      const block = (parsed.blocks || []).find(b => b.id === blockId) || (parsed.blocks || [])[0];
-      if (!block) throw new Error(`Block ${blockId} not found in tickers.json`);
-      block.tickers = block.tickers || [];
-      const exists = block.tickers.includes(ticker);
-      if (action === 'add' && exists) return false;
-      if (action === 'remove' && !exists) return false;
-      block.tickers = action === 'add' ? [...block.tickers, ticker] : block.tickers.filter(t => t !== ticker);
-
-      const putRes = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/tickers.json`, {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: `chore: ${action} ${ticker} ${action === 'add' ? 'to' : 'from'} ${block.id}`,
-          content: btoa(unescape(encodeURIComponent(JSON.stringify(parsed, null, 2) + '\n'))),
-          sha: fileJson.sha,
-          branch: GH_BRANCH,
-        }),
-      });
-      if (!putRes.ok) throw await readGitHubError(putRes, 'Failed to update tickers.json');
-      return true;
-}
+    }
     if (!res.ok) throw new Error(`Dispatch failed: ${res.status}`);
 
     const triggeredAt = new Date().toLocaleTimeString([], {
@@ -820,47 +641,12 @@ async function triggerGitHubWorkflow(workflowFile = GH_WORKFLOW) {
         if (run.status === 'completed') {
           if (run.conclusion !== 'success') throw new Error(`Workflow ${run.conclusion}`);
           break;
-    async function triggerGitHubWorkflow(workflowFile = GH_WORKFLOW) {
-      const token = ensureGhToken();
-      if (!token) throw new Error('Missing GitHub token');
-      const res = await fetch(
-        `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${workflowFile}/dispatches`,
-        {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ref: GH_BRANCH }),
-}
+        }
       }
-      );
-      if (!res.ok) throw await readGitHubError(res, 'Workflow dispatch failed');
-}
+    }
 
     if (badge) badge.textContent = 'Deploying...';
     if (status) status.textContent = 'Run completed — waiting for GitHub Pages deploy...';
-    function enqueueWatchlistSync(blockId, ticker, action) {
-      const status = document.getElementById('statusText');
-      const badge = document.getElementById('sourceBadge');
-      const dot = document.getElementById('statusDot');
-      const errEl = document.getElementById('syncError');
-      errEl.textContent = '';
-
-      state.syncQueue = state.syncQueue.then(async () => {
-        if (badge) badge.textContent = 'Syncing...';
-        const changed = await updateTickersJsonOnGitHub(blockId, ticker, action);
-        console.info('[sync]', { action, blockId, ticker, changed });
-        if (changed) {
-          await triggerGitHubWorkflow(GH_WORKFLOW);
-          if (status) status.textContent = `Queued workflow for ${ticker}`;
-        } else if (status) {
-          status.textContent = `${ticker} already in target state on main.`;
-        }
-      }).catch(err => {
-        console.error('[sync] Failed:', err);
-        if (dot) dot.className = 'dot error';
-        if (badge) badge.textContent = 'Sync Failed';
-        if (errEl) errEl.textContent = err.message;
-      });
-    }
 
     let refreshed = false;
     for (let attempt = 0; attempt < 12; attempt++) {
@@ -872,59 +658,13 @@ async function triggerGitHubWorkflow(workflowFile = GH_WORKFLOW) {
       if (badge) badge.textContent = 'Deploying...';
       if (status) {
         status.textContent = `Run completed — Pages still serving previous data.json, retrying (${attempt + 1}/12)...`;
-    function renderRangeBar() {
-      const bar = document.getElementById('rangeBar');
-      bar.innerHTML = '';
-      for (const r of RANGES) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = r;
-        btn.className = state.range === r ? 'active' : '';
-        btn.onclick = () => { state.range = r; renderRangeBar(); renderChart(); };
-        bar.appendChild(btn);
-}
+      }
       await new Promise((r) => setTimeout(r, 10000));
-}
+    }
 
     if (!refreshed && status) {
       status.textContent = 'Run completed — Pages deploy is still propagating; click Reload Data in ~30s.';
-    function renderTable() {
-      const head = document.getElementById('tableHead');
-      const body = document.getElementById('tableBody');
-      const data = state.data || {};
-      const blocks = JSON.parse(localStorage.getItem(BLOCKS_KEY) || 'null') || data.blocks || [];
-      const tickers = blocks.flatMap(b => b.tickers || []);
-
-      const cols = ['Ticker', 'Last', '1D'];
-      for (const p of PERIOD_COLS) cols.push(p.label, `${p.label} HIGH`, `${p.label} LOW`);
-      head.innerHTML = '<tr>' + cols.map((c, i) => {
-        const cls = c.endsWith(' LOW') ? 'col-low' : (c.endsWith(' HIGH') ? 'col-high' : '');
-        return `<th class="${cls}">${c}</th>`;
-      }).join('') + '</tr>';
-
-      body.innerHTML = '';
-      for (const sym of tickers) {
-        const live = (data.live || {})[sym];
-        const m = (data.metrics || {})[sym] || {};
-        if (!state.selectedTicker) state.selectedTicker = sym;
-        const tr = document.createElement('tr');
-        tr.onclick = () => { state.selectedTicker = sym; renderChart(); };
-
-        const cells = [
-          `<td>${sym}${!live ? ' <span class="pending">pending sync</span>' : ''}</td>`,
-          `<td>${live ? fmtNum(live.price) : '—'}</td>`,
-          `<td class="${(live?.change_pct ?? 0) >= 0 ? 'pos' : 'neg'}">${live ? fmtPct(live.change_pct) : '—'}</td>`,
-        ];
-        for (const p of PERIOD_COLS) {
-          const ret = m[p.key];
-          cells.push(`<td class="${(ret ?? 0) >= 0 ? 'pos' : 'neg'}">${fmtPct(ret)}</td>`);
-          cells.push(`<td class="col-high">${fmtNum(m[`${p.key}_high`])}</td>`);
-          cells.push(`<td class="col-low">${fmtNum(m[`${p.key}_low`])}</td>`);
-        }
-        tr.innerHTML = cells.join('');
-        body.appendChild(tr);
-      }
-}
+    }
   } catch (err) {
     if (dot) dot.className = 'dot error';
     if (badge) badge.textContent = 'Trigger Failed';
@@ -934,29 +674,7 @@ async function triggerGitHubWorkflow(workflowFile = GH_WORKFLOW) {
     if (btn) {
       btn.disabled = false;
       btn.textContent = '⚡ Fetch Live';
-
-    function renderChart() {
-      const sym = state.selectedTicker;
-      const canvas = document.getElementById('chartCanvas');
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const pts = (((state.data || {}).charts || {})[sym] || {})[state.range] || [];
-      document.getElementById('chartTitle').textContent = `${sym || '—'} — ${state.range}`;
-      if (pts.length < 2) return;
-
-      const vals = pts.map(p => Number(p.v));
-      const min = Math.min(...vals), max = Math.max(...vals);
-      const span = (max - min) || 1;
-      ctx.strokeStyle = '#58a6ff';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      pts.forEach((p, i) => {
-        const x = (i / (pts.length - 1)) * (canvas.width - 24) + 12;
-        const y = canvas.height - 16 - ((Number(p.v) - min) / span) * (canvas.height - 32);
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-}
+    }
   }
 }
 
@@ -970,14 +688,7 @@ function startCountdown() {
       const m = String(Math.floor(state.secondsLeft / 60)).padStart(2, '0');
       const s = String(state.secondsLeft % 60).padStart(2, '0');
       document.getElementById('countdownBadge').textContent = `Next check: ${m}:${s}`;
-    async function loadData() {
-      const res = await fetch(`./data.json?t=${Date.now()}`, { cache: 'no-store' });
-      state.data = await res.json();
-      document.getElementById('statusText').textContent = `Updated: ${state.data.updated_at || 'unknown'}`;
-      renderRangeBar();
-      renderTable();
-      renderChart();
-}
+    }
   }, 1000);
 }
 
@@ -1000,20 +711,9 @@ document.getElementById('tfGroup').addEventListener('click', e => {
   state.tf = e.target.dataset.tf;
   render();
 });
-    document.getElementById('reloadBtn').onclick = loadData;
-    document.getElementById('fetchBtn').onclick = () => triggerGitHubWorkflow(GH_WORKFLOW).catch(e => {
-      console.error(e);
-      document.getElementById('syncError').textContent = e.message;
-    });
-    document.getElementById('resetBtn').onclick = () => {
-      localStorage.removeItem(BLOCKS_KEY);
-      loadData();
-    };
 
 loadData();
 startCountdown();
 </script>
-    loadData();
-  </script>
 </body>
 </html>
