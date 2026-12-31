@@ -1,0 +1,87 @@
+{
+  "blocks": [
+    {
+      "id": "indices",
+      "name": "Indices",
+      "tickers": [
+        "^GSPC",
+        "^DJI",
+        "^IXIC",
+        "^RUT"
+      ]
+    },
+    {
+      "id": "monthly",
+      "name": "Monthly Investments",
+      "tickers": [
+        "VWOB",
+        "SCHD",
+        "VTI",
+        "EUSA",
+        "VEA",
+        "VWO",
+        "SCHH"
+      ]
+    },
+    {
+      "id": "alternatives",
+      "name": "Alternatives to Monthly Investments",
+      "tickers": [
+        "VOO",
+        "VXUS",
+        "VGK"
+      ]
+    },
+    {
+      "id": "clos",
+      "name": "CLOs",
+      "tickers": [
+        "CLOA",
+        "CLOI",
+        "JBBB",
+        "CLOZ"
+      ]
+    },
+    {
+      "id": "others_etfs",
+      "name": "Others - ETFs",
+      "tickers": [
+        "XLE",
+        "VFH",
+        "VBK",
+        "DIA",
+        "QQQ"
+      ]
+    },
+    {
+      "id": "401k",
+      "name": "401k allocation",
+      "tickers": [
+        "IWM",
+        "EFA",
+        "MADCX"
+      ]
+    },
+    {
+      "id": "stocks_holdings",
+      "name": "Single Stock - Holdings",
+      "tickers": [
+        "MU",
+        "NVDA",
+        "F",
+        "MSFT",
+        "AAPL"
+      ]
+    },
+    {
+      "id": "stocks_watchlist",
+      "name": "Single Stock - Watchlist",
+      "tickers": [
+        "COST",
+        "AMD",
+        "CROX",
+        "AMZN"
+      ]
+    }
+  ]
+}
