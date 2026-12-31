@@ -7,19 +7,6 @@ import yfinance as yf
 
 NY_TZ = ZoneInfo("America/New_York")
 
-with open("tickers.json", "r", encoding="utf-8") as f:
-    config = json.load(f)
-
-blocks = config["blocks"]
-tickers = list(dict.fromkeys(t for b in blocks for t in b["tickers"]))
-
-print(f"Fetching data for {len(tickers)} tickers...")
-hist = yf.download(tickers, period="max", group_by="ticker", auto_adjust=False, threads=True)
-
-names = {}
-live = {}
-metrics = {}
-charts = {"1M": {}, "3M": {}, "1Y": {}, "5Y": {}}
 
 def downsample(vals, max_points=60):
     clean = [round(float(v), 2) for v in vals if pd.notna(v)]
@@ -28,17 +15,65 @@ def downsample(vals, max_points=60):
     idx = np.linspace(0, len(clean) - 1, max_points).astype(int)
     return [clean[i] for i in idx]
 
+
+def fetch_intraday_1d(ticker: str, max_points=80) -> list[float]:
+    """Return closing prices for the most recent trading session (5m bars)."""
+    try:
+        hist = yf.Ticker(ticker).history(period="5d", interval="5m", prepost=False)
+        if hist is None or hist.empty or "Close" not in hist:
+            return []
+        closes = hist["Close"].dropna()
+        if closes.empty:
+            return []
+        idx = pd.to_datetime(closes.index)
+        if getattr(idx, "tz", None) is not None:
+            idx = idx.tz_convert(NY_TZ)
+        latest_date = idx[-1].date()
+        session = closes[idx.date == latest_date]
+        return downsample(session.tolist(), max_points=max_points)
+    except Exception:
+        return []
+
+
+with open("tickers.json", "r", encoding="utf-8") as f:
+    config = json.load(f)
+
+blocks = config["blocks"]
+tickers = list(dict.fromkeys(t for b in blocks for t in b["tickers"]))
+
+print(f"Fetching data for {len(tickers)} tickers...")
+hist = yf.download(
+    tickers,
+    period="max",
+    group_by="ticker",
+    auto_adjust=False,
+    threads=True,
+    progress=False,
+)
+
+names = {}
+live = {}
+metrics = {}
+charts = {"1D": {}, "1M": {}, "3M": {}, "1Y": {}, "5Y": {}}
+
 now_ny = datetime.now(NY_TZ)
 
 for t in tickers:
     try:
-        series = hist["Close"].dropna() if len(tickers) == 1 else hist[t]["Close"].dropna()
+        if len(tickers) == 1:
+            series = hist["Close"].dropna() if "Close" in hist else pd.Series(dtype=float)
+        else:
+            t_df = hist[t] if t in hist.columns.get_level_values(0) else pd.DataFrame()
+            series = t_df["Close"].dropna() if "Close" in t_df else pd.Series(dtype=float)
     except Exception:
         series = pd.Series(dtype=float)
 
+    max_date = None
     if not series.empty:
-        series.index = pd.to_datetime(series.index).tz_localize(None)
-        series = series.sort_index()
+        idx = pd.to_datetime(series.index)
+        if getattr(idx, "tz", None) is not None:
+            idx = idx.tz_localize(None)
+        series = pd.Series(series.values, index=idx).sort_index()
         max_date = series.index.max()
 
         s_1m = series.loc[series.index >= (max_date - pd.DateOffset(months=1))]
@@ -60,11 +95,26 @@ for t in tickers:
         charts["3M"][t] = downsample(s_3m.values, 50)
         charts["1Y"][t] = downsample(s_1y.values, 60)
         charts["5Y"][t] = downsample(s_5y.values, 60)
+    else:
+        metrics[t] = {
+            "high_1m": None,
+            "low_1m": None,
+            "high_3m": None,
+            "high_12m": None,
+            "high_3y": None,
+            "high_5y": None,
+            "high_all": None,
+        }
+        charts["1M"][t] = []
+        charts["3M"][t] = []
+        charts["1Y"][t] = []
+        charts["5Y"][t] = []
+
+    charts["1D"][t] = fetch_intraday_1d(t)
 
     price = float(series.iloc[-1]) if not series.empty else None
     prev_close = float(series.iloc[-2]) if len(series) >= 2 else None
-    # Default fallback always includes time (16:00 close for mutual funds / EOD)
-    ts_str = f"{max_date.strftime('%Y-%m-%d')} 16:00" if not series.empty else "N/A"
+    ts_str = f"{max_date.strftime('%Y-%m-%d')} 16:00" if max_date is not None else "N/A"
     name = t
 
     try:
@@ -92,7 +142,6 @@ for t in tickers:
                 last_dt = daily.index[-1]
                 if hasattr(last_dt, "tz_convert") and last_dt.tzinfo is not None:
                     dt_ny = last_dt.tz_convert(NY_TZ)
-                    # Mutual funds often stamp midnight 00:00; display 16:00 close instead
                     if dt_ny.hour == 0 and dt_ny.minute == 0:
                         ts_str = f"{dt_ny.strftime('%Y-%m-%d')} 16:00"
                     else:
