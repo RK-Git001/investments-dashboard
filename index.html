@@ -401,45 +401,53 @@ async function loadData() {
   render();
 }
 
-async function triggerGitHubWorkflow() {
+async function triggerGitHubWorkflow(workflowFile = 'update.yml') {
   let token = localStorage.getItem(GH_TOKEN_KEY);
   if (!token) {
     token = prompt(
-      `Paste a GitHub Fine-Grained Token (scoped to RK-Git001/investments-dashboard with Actions: Read and write).\nIt is stored only in this browser's localStorage.`
+      'Paste a GitHub Fine-Grained Token (RK-Git001/investments-dashboard, Actions: Read & write).'
     );
     if (!token) return;
-    localStorage.setItem(GH_TOKEN_KEY, token.trim());
+    token = token.trim();
+    localStorage.setItem(GH_TOKEN_KEY, token);
   }
-  const btn = document.getElementById('triggerGhBtn');
-  btn.textContent = 'Triggering...';
-  try {
-    const resp = await fetch(
-      `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${GH_WORKFLOW}/dispatches`,
-      {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token.trim()}`,
-          'Accept': 'application/vnd.github+json',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ ref: 'main' })
-      }
+
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+
+  const res = await fetch(
+    `https://api.github.com/repos/RK-Git001/investments-dashboard/actions/workflows/${workflowFile}/dispatches`,
+    { method: 'POST', headers, body: JSON.stringify({ ref: 'main' }) }
+  );
+
+  if (res.status === 401 || res.status === 403) {
+    localStorage.removeItem(GH_TOKEN_KEY);
+    throw new Error('GitHub token rejected; cleared from localStorage.');
+  }
+  if (!res.ok) throw new Error(`Dispatch failed: ${res.status}`);
+
+  const startedAt = Date.now();
+  for (let i = 0; i < 36; i++) {
+    await new Promise((r) => setTimeout(r, 5000));
+    const runsRes = await fetch(
+      `https://api.github.com/repos/RK-Git001/investments-dashboard/actions/runs?event=workflow_dispatch&per_page=5`,
+      { headers }
     );
-    if (resp.status === 204) {
-      btn.textContent = 'Started (~45s)';
-      setTimeout(() => { btn.textContent = '⚡ Fetch Live'; loadData(); }, 45000);
-    } else if (resp.status === 401 || resp.status === 403) {
-      localStorage.removeItem(GH_TOKEN_KEY);
-      alert('GitHub token rejected or missing Actions write permission. Token cleared — try again.');
-      btn.textContent = '⚡ Fetch Live';
-    } else {
-      alert(`GitHub API error: HTTP ${resp.status}`);
-      btn.textContent = '⚡ Fetch Live';
+    if (!runsRes.ok) continue;
+    const { workflow_runs = [] } = await runsRes.json();
+    const run = workflow_runs.find(
+      (r) => r.path?.endsWith(workflowFile) && new Date(r.created_at).getTime() >= startedAt - 15000
+    );
+    if (run && run.status === 'completed') {
+      if (run.conclusion !== 'success') throw new Error(`Workflow ${run.conclusion}`);
+      break;
     }
-  } catch (e) {
-    alert(`Request failed: ${e.message}`);
-    btn.textContent = '⚡ Fetch Live';
   }
+
+  await loadData({ cacheBust: true });
 }
 
 function startCountdown() {
