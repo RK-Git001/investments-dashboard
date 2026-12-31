@@ -94,7 +94,7 @@
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   table {
     width: 100%;
-    min-width: 1160px;
+    min-width: 1224px;
     border-collapse: collapse;
     table-layout: fixed;
   }
@@ -102,7 +102,7 @@
   col.c-price { width: 88px; }
   col.c-ts { width: 124px; }
   col.c-1d { width: 76px; }
-  col.c-spark { width: 112px; }
+  col.c-spark { width: 176px; }
   col.c-stat { width: 76px; }
   col.c-del { width: 38px; }
   th, td {
@@ -131,7 +131,16 @@
   .remove-btn { background: transparent; border: none; color: var(--text-muted); font-size: 15px; padding: 2px 6px; line-height: 1; border-radius: 4px; }
   .remove-btn:hover { color: var(--red); background: rgba(248, 113, 113, 0.12); }
   .spark-cell { text-align: center; }
+  .spark-wrap { display: inline-flex; align-items: center; gap: 6px; }
   .spark-svg { display: inline-block; vertical-align: middle; }
+  .spark-hl {
+    display: inline-flex;
+    flex-direction: column;
+    line-height: 1.15;
+    text-align: left;
+    font-size: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
 </style>
 </head>
 <body>
@@ -144,6 +153,7 @@
   </div>
   <div class="controls">
     <div class="tf-group" id="tfGroup" title="Sparkline Chart Timeframe">
+      <button class="tf-btn" data-tf="1D">1D</button>
       <button class="tf-btn active" data-tf="1M">1M</button>
       <button class="tf-btn" data-tf="3M">3M</button>
       <button class="tf-btn" data-tf="1Y">1Y</button>
@@ -175,6 +185,7 @@ const GH_OWNER = 'RK-Git001';
 const GH_REPO = 'investments-dashboard';
 const GH_WORKFLOW = 'update.yml';
 const REFRESH_INTERVAL_SEC = 15 * 60;
+const EMPTY_CHARTS = () => ({ '1D': {}, '1M': {}, '3M': {}, '1Y': {}, '5Y': {} });
 
 let state = {
   blocks: [],
@@ -182,7 +193,7 @@ let state = {
   names: {},
   live: {},
   metrics: {},
-  charts: { '1M': {}, '3M': {}, '1Y': {}, '5Y': {} },
+  charts: EMPTY_CHARTS(),
   tf: '1M',
   alertPct: parseFloat(localStorage.getItem(ALERT_KEY) ?? '-10'),
   secondsLeft: REFRESH_INTERVAL_SEC,
@@ -217,23 +228,39 @@ function pctClass(val) {
   return val >= 0 ? 'pos' : 'neg';
 }
 
-function makeSparkline(series, width = 96, height = 26) {
+function makeSparkline(series, tf = state.tf, width = 96, height = 26) {
   if (!series || series.length < 2) return `<span class="muted">—</span>`;
   const min = Math.min(...series);
   const max = Math.max(...series);
   const range = (max - min) || 1;
-  const pts = series.map((v, i) => {
+
+  const coords = series.map((v, i) => {
     const x = (i / (series.length - 1)) * width;
     const y = height - ((v - min) / range) * (height - 4) - 2;
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(' ');
+    return { x, y, v };
+  });
+
+  const pts = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+  const minPt = coords.reduce((a, b) => (b.v < a.v ? b : a), coords[0]);
+  const maxPt = coords.reduce((a, b) => (b.v > a.v ? b : a), coords[0]);
+
   const isUp = series[series.length - 1] >= series[0];
   const color = isUp ? '#34d399' : '#f87171';
-  const title = `Start: ${fmtPrice(series[0])} | End: ${fmtPrice(series[series.length - 1])} | Low: ${fmtPrice(min)} | High: ${fmtPrice(max)}`;
-  return `<svg class="spark-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-    <title>${title}</title>
-    <polyline fill="none" stroke="${color}" stroke-width="1.6" points="${pts}" />
-  </svg>`;
+  const title = `${tf} | Start: ${fmtPrice(series[0])} | End: ${fmtPrice(series[series.length - 1])} | Low: ${fmtPrice(min)} | High: ${fmtPrice(max)}`;
+
+  return `<div class="spark-wrap" title="${title}">
+    <svg class="spark-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+      <line x1="0" y1="${maxPt.y.toFixed(1)}" x2="${width}" y2="${maxPt.y.toFixed(1)}" stroke="#34d399" stroke-opacity="0.25" stroke-dasharray="2,2" />
+      <line x1="0" y1="${minPt.y.toFixed(1)}" x2="${width}" y2="${minPt.y.toFixed(1)}" stroke="#f87171" stroke-opacity="0.25" stroke-dasharray="2,2" />
+      <polyline fill="none" stroke="${color}" stroke-width="1.6" points="${pts}" />
+      <circle cx="${maxPt.x.toFixed(1)}" cy="${maxPt.y.toFixed(1)}" r="2" fill="#34d399" />
+      <circle cx="${minPt.x.toFixed(1)}" cy="${minPt.y.toFixed(1)}" r="2" fill="#f87171" />
+    </svg>
+    <span class="spark-hl">
+      <span class="pos">H ${fmtPrice(max)}</span>
+      <span class="neg">L ${fmtPrice(min)}</span>
+    </span>
+  </div>`;
 }
 
 function renderCellWithPct(price, ref) {
@@ -275,7 +302,7 @@ function render() {
         <td class="num"><strong>${fmtPrice(price)}</strong></td>
         <td class="ts">${ts}</td>
         <td class="num ${pctClass(chg)}">${fmtPct(chg)}</td>
-        <td class="spark-cell">${makeSparkline(sparkData)}</td>
+        <td class="spark-cell">${makeSparkline(sparkData, state.tf)}</td>
         <td>${renderCellWithPct(price, m.high_1m)}</td>
         <td>${renderCellWithPct(price, m.low_1m)}</td>
         <td>${renderCellWithPct(price, m.high_3m)}</td>
@@ -394,7 +421,7 @@ async function loadData() {
     state.names = data.names || {};
     state.live = data.live || {};
     state.metrics = data.metrics || {};
-    state.charts = data.charts || { '1M': {}, '3M': {}, '1Y': {}, '5Y': {} };
+    state.charts = { ...EMPTY_CHARTS(), ...(data.charts || {}) };
 
     dot.className = 'dot';
     badge.textContent = 'GitHub Live';
