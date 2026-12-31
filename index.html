@@ -1,6 +1,148 @@
+<!DOCTYPE html>
 <!doctype html>
 <html lang="en">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Investments Dashboard — Analysis</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-header: #162032;
+    --border: #334155;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #34d399;
+    --red: #f87171;
+    --amber: #fbbf24;
+    --hover: #273549;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 14px 16px 48px;
+    font-size: 13px;
+  }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 14px 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .title-area h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+  .title-area .subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .badge {
+    font-size: 11px; padding: 4px 10px; border-radius: 999px;
+    background: #0f172a; border: 1px solid var(--border); color: var(--text-muted);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+  .dot.loading { background: var(--accent); animation: pulse 1s infinite; }
+  .dot.error { background: var(--amber); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+  button, select {
+    background: #0f172a; color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 11px; font-size: 12px; cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover, select:hover { background: var(--hover); border-color: var(--accent); }
+  button:disabled { opacity: 0.6; cursor: not-allowed; }
+  button.primary { background: #0284c7; border-color: #0284c7; color: #fff; font-weight: 500; }
+  button.primary:hover { background: #0369a1; }
+  button.gh-btn { background: #1e293b; border-color: var(--accent); color: var(--accent); font-weight: 500; }
+  .tf-group { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .tf-btn { border: none; border-radius: 0; padding: 5px 10px; background: #0f172a; color: var(--text-muted); font-size: 11px; font-weight: 600; }
+  .tf-btn.active { background: var(--accent); color: #0f172a; }
+  .alert-banner {
+    display: none;
+    background: rgba(248, 113, 113, 0.12);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .alert-banner strong { color: var(--red); }
+  .alert-pill {
+    display: inline-block;
+    background: rgba(248, 113, 113, 0.18);
+    border: 1px solid rgba(248, 113, 113, 0.4);
+    color: #fecaca;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    margin: 2px 4px 2px 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .block-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 16px; overflow: hidden; }
+  .block-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; background: var(--card-header); border-bottom: 1px solid var(--border); }
+  .block-title { font-size: 14px; font-weight: 600; color: #e2e8f0; }
+  .block-actions { display: flex; align-items: center; gap: 8px; }
+  .add-input { background: #0f172a; border: 1px solid var(--border); color: var(--text); padding: 4px 8px; border-radius: 5px; font-size: 12px; width: 105px; text-transform: uppercase; }
+  .add-input:focus { outline: none; border-color: var(--accent); }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table {
+    width: 100%;
+    min-width: 1224px;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  col.c-name { width: 210px; }
+  col.c-price { width: 88px; }
+  col.c-ts { width: 124px; }
+  col.c-1d { width: 76px; }
+  col.c-spark { width: 176px; }
+  col.c-stat { width: 76px; }
+  col.c-del { width: 38px; }
+  th, td {
+    padding: 8px 8px;
+    border-bottom: 1px solid #263345;
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  th { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; background: #1a2538; }
+  th.left, td.left { text-align: left; }
+  tr:hover td { background: var(--hover); }
+  tr.alert-row td { background: rgba(248, 113, 113, 0.08); }
+  tr.alert-row:hover td { background: rgba(248, 113, 113, 0.14); }
+  tr:last-child td { border-bottom: none; }
+  .company-name { font-weight: 500; color: #f8fafc; overflow: hidden; text-overflow: ellipsis; }
+  .ticker-symbol { font-size: 11px; color: var(--accent); font-weight: 600; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .pending-tag { font-size: 10px; color: var(--amber); margin-left: 5px; }
+  .num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .sub-pct { display: block; font-size: 10.5px; margin-top: 1px; }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .muted { color: var(--text-muted); }
+  .ts { font-size: 11px; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .remove-btn { background: transparent; border: none; color: var(--text-muted); font-size: 15px; padding: 2px 6px; line-height: 1; border-radius: 4px; }
+  .remove-btn:hover { color: var(--red); background: rgba(248, 113, 113, 0.12); }
+  .spark-cell { text-align: center; }
+  .spark-wrap { display: inline-flex; align-items: center; gap: 6px; }
+  .spark-svg { display: inline-block; vertical-align: middle; }
+  .spark-hl {
+    display: inline-flex;
+    flex-direction: column;
+    line-height: 1.15;
+    text-align: left;
+    font-size: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+</style>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Investments Dashboard</title>
@@ -100,6 +242,12 @@
   </style>
 </head>
 <body>
+
+<div class="topbar">
+  <div class="title-area">
+    <h1>Investments Dashboard — Analysis</h1>
+    <div class="subtitle" id="statusText">Loading data.json from GitHub Pages...</div>
+    <a id="runLink" target="_blank" rel="noopener" style="display:none;color:var(--accent);font-size:12px;">View Run ↗</a>
   <div class="topbar">
     <span class="badge"><span id="statusDot" class="dot"></span><span id="sourceBadge">Ready</span></span>
     <span id="statusText" class="badge">Idle</span>
@@ -108,8 +256,274 @@
     <button id="fetchBtn" type="button">⚡ Fetch Live</button>
     <button id="resetBtn" type="button">Reset Layout</button>
     <div id="rangeBar" class="range-bar"></div>
+</div>
+  <div class="controls">
+    <div class="tf-group" id="tfGroup" title="Sparkline Chart Timeframe">
+      <button class="tf-btn" data-tf="1D">1D</button>
+      <button class="tf-btn active" data-tf="1M">1M</button>
+      <button class="tf-btn" data-tf="3M">3M</button>
+      <button class="tf-btn" data-tf="1Y">1Y</button>
+      <button class="tf-btn" data-tf="5Y">5Y</button>
+    </div>
+    <select id="alertThreshold" title="Highlight tickers dropped below this % from 3M High">
+      <option value="0">Alerts: Off</option>
+      <option value="-5">Alert: &lt; -5% vs 3M Hi</option>
+      <option value="-10" selected>Alert: &lt; -10% vs 3M Hi</option>
+      <option value="-15">Alert: &lt; -15% vs 3M Hi</option>
+      <option value="-20">Alert: &lt; -20% vs 3M Hi</option>
+    </select>
+    <span class="badge"><span class="dot loading" id="statusDot"></span><span id="sourceBadge">Loading</span></span>
+    <span class="badge" id="countdownBadge">Next check: 15:00</span>
+    <button class="primary" id="refreshBtn">↻ Reload Data</button>
+    <button class="gh-btn" id="triggerGhBtn" title="Trigger GitHub Actions workflow to fetch fresh Yahoo Finance data">⚡ Fetch Live</button>
+    <button id="resetBtn" title="Reset blocks & tickers to repo tickers.json">Reset Layout</button>
   </div>
+</div>
 
+<div class="alert-banner" id="alertBanner"></div>
+<div id="dashboardRoot"></div>
+
+<script>
+const STORAGE_KEY = 'gh_investments_blocks_v1';
+const ALERT_KEY = 'gh_investments_alert_pct_v1';
+const GH_TOKEN_KEY = 'gh_investments_pat_v1';
+const GH_OWNER = 'RK-Git001';
+const GH_REPO = 'investments-dashboard';
+const GH_WORKFLOW = 'update.yml';
+const REFRESH_INTERVAL_SEC = 15 * 60;
+const EMPTY_CHARTS = () => ({ '1D': {}, '1M': {}, '3M': {}, '1Y': {}, '5Y': {} });
+
+let state = {
+  blocks: [],
+  defaultBlocks: [],
+  names: {},
+  live: {},
+  metrics: {},
+  charts: EMPTY_CHARTS(),
+  tf: '1M',
+  alertPct: parseFloat(localStorage.getItem(ALERT_KEY) ?? '-10'),
+  secondsLeft: REFRESH_INTERVAL_SEC,
+  timerId: null,
+  lastUpdatedAt: null,
+  syncQueue: Promise.resolve()
+};
+
+document.getElementById('alertThreshold').value = String(state.alertPct);
+
+function saveBlocks() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.blocks));
+}
+
+function fmtPrice(val) {
+  if (val === null || val === undefined || isNaN(val)) return '—';
+  return Number(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function fmtPct(val) {
+  if (val === null || val === undefined || isNaN(val)) return '—';
+  const sign = val > 0 ? '+' : '';
+  return `${sign}${val.toFixed(2)}%`;
+}
+
+function pctFromRef(price, ref) {
+  if (!price || !ref || ref === 0) return null;
+  return ((price / ref) - 1) * 100;
+}
+
+function pctClass(val) {
+  if (val === null || val === undefined || isNaN(val)) return 'muted';
+  return val >= 0 ? 'pos' : 'neg';
+}
+
+function makeSparkline(series, tf = state.tf, width = 96, height = 26) {
+  if (!series || series.length < 2) return `<span class="muted">—</span>`;
+  const min = Math.min(...series);
+  const max = Math.max(...series);
+  const range = (max - min) || 1;
+
+  const coords = series.map((v, i) => {
+    const x = (i / (series.length - 1)) * width;
+    const y = height - ((v - min) / range) * (height - 4) - 2;
+    return { x, y, v };
+  });
+
+  const pts = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+  const minPt = coords.reduce((a, b) => (b.v < a.v ? b : a), coords[0]);
+  const maxPt = coords.reduce((a, b) => (b.v > a.v ? b : a), coords[0]);
+
+  const isUp = series[series.length - 1] >= series[0];
+  const color = isUp ? '#34d399' : '#f87171';
+  const title = `${tf} | Start: ${fmtPrice(series[0])} | End: ${fmtPrice(series[series.length - 1])} | Low: ${fmtPrice(min)} | High: ${fmtPrice(max)}`;
+
+  return `<div class="spark-wrap" title="${title}">
+    <svg class="spark-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+      <line x1="0" y1="${maxPt.y.toFixed(1)}" x2="${width}" y2="${maxPt.y.toFixed(1)}" stroke="#34d399" stroke-opacity="0.25" stroke-dasharray="2,2" />
+      <line x1="0" y1="${minPt.y.toFixed(1)}" x2="${width}" y2="${minPt.y.toFixed(1)}" stroke="#f87171" stroke-opacity="0.25" stroke-dasharray="2,2" />
+      <polyline fill="none" stroke="${color}" stroke-width="1.6" points="${pts}" />
+      <circle cx="${maxPt.x.toFixed(1)}" cy="${maxPt.y.toFixed(1)}" r="2" fill="#34d399" />
+      <circle cx="${minPt.x.toFixed(1)}" cy="${minPt.y.toFixed(1)}" r="2" fill="#f87171" />
+    </svg>
+    <span class="spark-hl">
+      <span class="pos">H ${fmtPrice(max)}</span>
+      <span class="neg">L ${fmtPrice(min)}</span>
+    </span>
+  </div>`;
+}
+
+function renderCellWithPct(price, ref) {
+  if (ref === null || ref === undefined) return `<span class="muted">—</span>`;
+  const diff = pctFromRef(price, ref);
+  return `<span class="num">${fmtPrice(ref)}</span><span class="sub-pct ${pctClass(diff)}">${fmtPct(diff)}</span>`;
+}
+
+function render() {
+  const root = document.getElementById('dashboardRoot');
+  const triggeredAlerts = [];
+  const seenAlerts = new Set();
+
+  root.innerHTML = state.blocks.map(block => {
+    const rowsHtml = block.tickers.map(ticker => {
+      const hasData = !!state.live[ticker];
+      const name = state.names[ticker] || ticker;
+      const live = state.live[ticker] || {};
+      const m = state.metrics[ticker] || {};
+      const price = live.price;
+      const chg = live.change_pct;
+      const ts = live.timestamp || 'N/A';
+      const sparkData = (state.charts[state.tf] && state.charts[state.tf][ticker]) || [];
+
+      const diff3m = pctFromRef(price, m.high_3m);
+      const isAlert = state.alertPct < 0 && diff3m !== null && diff3m <= state.alertPct;
+      if (isAlert && !seenAlerts.has(ticker)) {
+        seenAlerts.add(ticker);
+        triggeredAlerts.push({ ticker, diff3m });
+      }
+
+      const pendingBadge = hasData ? '' : `<span class="pending-tag" title="Add to tickers.json on GitHub &amp; run workflow to populate">pending sync</span>`;
+
+      return `<tr class="${isAlert ? 'alert-row' : ''}">
+        <td class="left" title="${name}">
+          <div class="company-name">${name}</div>
+          <span class="ticker-symbol">${ticker}</span>${pendingBadge}
+        </td>
+        <td class="num"><strong>${fmtPrice(price)}</strong></td>
+        <td class="ts">${ts}</td>
+        <td class="num ${pctClass(chg)}">${fmtPct(chg)}</td>
+        <td class="spark-cell">${makeSparkline(sparkData, state.tf)}</td>
+        <td>${renderCellWithPct(price, m.high_1m)}</td>
+        <td>${renderCellWithPct(price, m.low_1m)}</td>
+        <td>${renderCellWithPct(price, m.high_3m)}</td>
+        <td>${renderCellWithPct(price, m.high_12m)}</td>
+        <td>${renderCellWithPct(price, m.high_3y)}</td>
+        <td>${renderCellWithPct(price, m.high_5y)}</td>
+        <td>${renderCellWithPct(price, m.high_all)}</td>
+        <td style="text-align:center;">
+          <button class="remove-btn" title="Remove ${ticker}" onclick="removeTicker('${block.id}', '${ticker}')">&times;</button>
+        </td>
+      </tr>`;
+    }).join('');
+
+    return `<div class="block-card" id="block-${block.id}">
+      <div class="block-header">
+        <div class="block-title">${block.name} <span class="muted" style="font-weight:400;font-size:12px;">(${block.tickers.length})</span></div>
+        <div class="block-actions">
+          <input class="add-input" id="input-${block.id}" type="text" placeholder="e.g. SPY" onkeydown="if(event.key==='Enter') addTicker('${block.id}')" />
+          <button onclick="addTicker('${block.id}')">+ Add Ticker</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <colgroup>
+            <col class="c-name">
+            <col class="c-price">
+            <col class="c-ts">
+            <col class="c-1d">
+            <col class="c-spark">
+            <col class="c-stat">
+            <col class="c-stat">
+            <col class="c-stat">
+            <col class="c-stat">
+            <col class="c-stat">
+            <col class="c-stat">
+            <col class="c-stat">
+            <col class="c-del">
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="left">Name / Ticker</th>
+              <th>Price</th>
+              <th>Timestamp</th>
+              <th>1D Move</th>
+              <th class="spark-cell">Chart (${state.tf})</th>
+              <th>1M High</th>
+              <th>1M Low</th>
+              <th>3M High</th>
+              <th>12M High</th>
+              <th>3Y High</th>
+              <th>5Y High</th>
+              <th>All Time</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml || `<tr><td colspan="13" class="muted" style="text-align:center;padding:16px;">No tickers in this block. Add one above.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  }).join('');
+
+  const banner = document.getElementById('alertBanner');
+  if (triggeredAlerts.length > 0) {
+    triggeredAlerts.sort((a, b) => a.diff3m - b.diff3m);
+    banner.style.display = 'block';
+    banner.innerHTML = `<strong>⚠ Threshold Alert (&le; ${state.alertPct}% from 3M High):</strong> ` +
+      triggeredAlerts.map(a => `<span class="alert-pill">${a.ticker} ${fmtPct(a.diff3m)}</span>`).join('');
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+async function ensureGhToken() {
+  let token = localStorage.getItem(GH_TOKEN_KEY);
+  if (!token) {
+    token = prompt(
+      'Paste a GitHub Fine-Grained Token (RK-Git001/investments-dashboard, Contents & Actions: Read & write).'
+    );
+    if (!token) return null;
+    token = token.trim();
+    localStorage.setItem(GH_TOKEN_KEY, token);
+  }
+  return token;
+}
+
+function encodeBase64Utf8(str) {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function decodeBase64Utf8(b64) {
+  const binary = atob(b64.replace(/\n/g, ''));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+async function updateTickersJsonOnGitHub(blockId, ticker, action) {
+  const token = await ensureGhToken();
+  if (!token) throw new Error('GitHub token cancelled.');
+
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
   <div class="table-wrap">
     <table>
       <thead id="tableHead"></thead>
@@ -117,11 +531,20 @@
     </table>
   </div>
 
+  const apiUrl = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/tickers.json`;
   <div class="chart-card">
     <div id="chartTitle" style="margin-bottom:8px;font-weight:600;">Select a ticker</div>
     <canvas id="chartCanvas" width="900" height="220" style="width:100%;height:220px;"></canvas>
   </div>
 
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const getRes = await fetch(`${apiUrl}?ref=main&t=${Date.now()}`, {
+      headers,
+      cache: 'no-store',
+    });
+    if (getRes.status === 401 || getRes.status === 403) {
+      localStorage.removeItem(GH_TOKEN_KEY);
+      throw new Error('GitHub token rejected (check Contents + Actions Read/write permissions).');
   <script>
     const GH_OWNER = 'RK-Git001';
     const GH_REPO = 'investments-dashboard';
@@ -143,28 +566,195 @@
 
     function fmtNum(v) {
       return (v === null || v === undefined || Number.isNaN(Number(v))) ? '—' : Number(v).toFixed(2);
-    }
+}
+    if (!getRes.ok) throw new Error(`Failed to read tickers.json (${getRes.status})`);
+
+    const fileMeta = await getRes.json();
+    const doc = JSON.parse(decodeBase64Utf8(fileMeta.content));
+    const block = (doc.blocks || []).find(b => b.id === blockId);
+    if (!block) throw new Error(`Block "${blockId}" not found in tickers.json.`);
+
+    block.tickers = Array.isArray(block.tickers) ? block.tickers : [];
+    let changed = false;
+
+    if (action === 'add' && !block.tickers.includes(ticker)) {
+      block.tickers.push(ticker);
+      changed = true;
+    } else if (action === 'remove' && block.tickers.includes(ticker)) {
+      block.tickers = block.tickers.filter(t => t !== ticker);
+      changed = true;
     function fmtPct(v) {
       if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
       const n = Number(v);
       return `${n >= 0 ? '+' : ''}${n.toFixed(2)}%`;
-    }
+}
 
+    if (!changed) return false;
+
+    const updatedJson = JSON.stringify(doc, null, 2) + '\n';
+    const putRes = await fetch(apiUrl, {
+      method: 'PUT',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: `chore: ${action} ${ticker} ${action === 'add' ? 'to' : 'from'} ${blockId}`,
+        content: encodeBase64Utf8(updatedJson),
+        sha: fileMeta.sha,
+        branch: 'main',
+      }),
+    });
+
+    if (putRes.status === 409) {
+      await new Promise(r => setTimeout(r, 800));
+      continue;
+    }
+    if (putRes.status === 401 || putRes.status === 403) {
+      localStorage.removeItem(GH_TOKEN_KEY);
+      throw new Error('GitHub token rejected on write (needs Contents: Read & write).');
     async function readGitHubError(res, fallbackPrefix) {
       let detail = '';
       try { detail = (await res.text()).slice(0, 300); } catch (_) {}
       return new Error(`${fallbackPrefix} (${res.status})${detail ? `: ${detail}` : ''}`);
-    }
+}
+    if (!putRes.ok) throw new Error(`Failed to update tickers.json (${putRes.status})`);
+    return true;
+  }
 
+  throw new Error('Conflict updating tickers.json after retries.');
+}
+
+function enqueueWatchlistSync(blockId, ticker, action) {
+  const status = document.getElementById('statusText');
+  const badge = document.getElementById('sourceBadge');
+  const dot = document.getElementById('statusDot');
+
+  state.syncQueue = state.syncQueue.then(async () => {
+    try {
+      if (dot) dot.className = 'dot loading';
+      if (badge) badge.textContent = 'Syncing...';
+      if (status) {
+        status.textContent = action === 'add'
+          ? `Adding ${ticker} to tickers.json on GitHub...`
+          : `Removing ${ticker} from tickers.json on GitHub...`;
+      }
+
+      const changed = await updateTickersJsonOnGitHub(blockId, ticker, action);
+      if (changed) {
+        await triggerGitHubWorkflow(GH_WORKFLOW);
+      } else if (status) {
+        status.textContent = `${ticker} already ${action === 'add' ? 'in' : 'absent from'} tickers.json.`;
     function ensureGhToken() {
       let token = localStorage.getItem(TOKEN_KEY);
       if (!token) {
         token = window.prompt('GitHub Fine-Grained PAT (Contents + Actions Read & write):');
         if (token) localStorage.setItem(TOKEN_KEY, token.trim());
-      }
+}
+    } catch (err) {
+      if (dot) dot.className = 'dot error';
+      if (badge) badge.textContent = 'Sync Failed';
+      if (status) status.textContent = `Saved locally, GitHub sync failed: ${err.message}`;
       return token ? token.trim() : null;
-    }
+}
+  });
+}
 
+window.removeTicker = function(blockId, ticker) {
+  const b = state.blocks.find(x => x.id === blockId);
+  if (!b) return;
+  b.tickers = b.tickers.filter(t => t !== ticker);
+  saveBlocks();
+  render();
+  enqueueWatchlistSync(blockId, ticker, 'remove');
+};
+
+window.addTicker = function(blockId) {
+  const input = document.getElementById(`input-${blockId}`);
+  const ticker = (input.value || '').trim().toUpperCase();
+  if (!ticker) return;
+  const b = state.blocks.find(x => x.id === blockId);
+  if (!b) return;
+  if (!b.tickers.includes(ticker)) {
+    b.tickers.push(ticker);
+    saveBlocks();
+    render();
+  }
+  input.value = '';
+  enqueueWatchlistSync(blockId, ticker, 'add');
+};
+
+async function loadData() {
+  const dot = document.getElementById('statusDot');
+  const badge = document.getElementById('sourceBadge');
+  const status = document.getElementById('statusText');
+  dot.className = 'dot loading';
+  badge.textContent = 'Updating...';
+
+  let updatedAt = null;
+
+  try {
+    const resp = await fetch(`./data.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+
+    updatedAt = data.updated_at || null;
+    state.lastUpdatedAt = updatedAt;
+    state.defaultBlocks = data.blocks || [];
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    state.blocks = saved || JSON.parse(JSON.stringify(state.defaultBlocks));
+    state.names = data.names || {};
+    state.live = data.live || {};
+    state.metrics = data.metrics || {};
+    state.charts = { ...EMPTY_CHARTS(), ...(data.charts || {}) };
+
+    dot.className = 'dot';
+    badge.textContent = 'GitHub Live';
+    status.textContent = `Last data update: ${updatedAt || 'unknown'} (auto-checks every 15 min)`;
+  } catch (err) {
+    dot.className = 'dot error';
+    badge.textContent = 'No data.json';
+    status.textContent = `Run the GitHub Action once to generate data.json (${err.message})`;
+  }
+  state.secondsLeft = REFRESH_INTERVAL_SEC;
+  render();
+  return updatedAt;
+}
+
+async function triggerGitHubWorkflow(workflowFile = GH_WORKFLOW) {
+  if (typeof workflowFile !== 'string' || !workflowFile.trim()) {
+    workflowFile = GH_WORKFLOW;
+  }
+
+  const token = await ensureGhToken();
+  if (!token) return;
+
+  const btn = document.getElementById('triggerGhBtn');
+  const status = document.getElementById('statusText');
+  const dot = document.getElementById('statusDot');
+  const badge = document.getElementById('sourceBadge');
+  const runLink = document.getElementById('runLink');
+
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ Triggering...';
+  }
+  if (runLink) runLink.style.display = 'none';
+
+  try {
+    const previousUpdatedAt = state.lastUpdatedAt;
+
+    const res = await fetch(
+      `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${workflowFile}/dispatches`,
+      { method: 'POST', headers, body: JSON.stringify({ ref: 'main' }) }
+    );
+
+    if (res.status === 401 || res.status === 403) {
+      localStorage.removeItem(GH_TOKEN_KEY);
+      throw new Error('GitHub token rejected; cleared from localStorage.');
     async function updateTickersJsonOnGitHub(blockId, ticker, action) {
       const token = ensureGhToken();
       if (!token) throw new Error('Missing GitHub token');
@@ -193,8 +783,43 @@
       });
       if (!putRes.ok) throw await readGitHubError(putRes, 'Failed to update tickers.json');
       return true;
-    }
+}
+    if (!res.ok) throw new Error(`Dispatch failed: ${res.status}`);
 
+    const triggeredAt = new Date().toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+    if (dot) dot.className = 'dot loading';
+    if (badge) badge.textContent = 'Queued';
+    if (status) status.textContent = `Workflow dispatched at ${triggeredAt} — waiting for run to complete...`;
+    if (btn) btn.textContent = '⏳ Running...';
+
+    const startedAt = Date.now();
+
+    for (let i = 0; i < 36; i++) {
+      await new Promise((r) => setTimeout(r, 5000));
+      const runsRes = await fetch(
+        `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/runs?event=workflow_dispatch&per_page=5`,
+        { headers }
+      );
+      if (!runsRes.ok) continue;
+      const { workflow_runs = [] } = await runsRes.json();
+      const run = workflow_runs.find(
+        (r) => r.path?.endsWith(workflowFile) && new Date(r.created_at).getTime() >= startedAt - 15000
+      );
+      if (run) {
+        if (runLink && run.html_url) {
+          runLink.href = run.html_url;
+          runLink.style.display = 'inline';
+        }
+        if (status && run.status !== 'completed') {
+          status.textContent = `Workflow ${run.status} (triggered at ${triggeredAt}) — refreshing when done...`;
+        }
+        if (run.status === 'completed') {
+          if (run.conclusion !== 'success') throw new Error(`Workflow ${run.conclusion}`);
+          break;
     async function triggerGitHubWorkflow(workflowFile = GH_WORKFLOW) {
       const token = ensureGhToken();
       if (!token) throw new Error('Missing GitHub token');
@@ -204,11 +829,14 @@
           method: 'POST',
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ ref: GH_BRANCH }),
-        }
+}
+      }
       );
       if (!res.ok) throw await readGitHubError(res, 'Workflow dispatch failed');
-    }
+}
 
+    if (badge) badge.textContent = 'Deploying...';
+    if (status) status.textContent = 'Run completed — waiting for GitHub Pages deploy...';
     function enqueueWatchlistSync(blockId, ticker, action) {
       const status = document.getElementById('statusText');
       const badge = document.getElementById('sourceBadge');
@@ -234,6 +862,16 @@
       });
     }
 
+    let refreshed = false;
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const nextUpdatedAt = await loadData();
+      if (nextUpdatedAt && nextUpdatedAt !== previousUpdatedAt) {
+        refreshed = true;
+        break;
+      }
+      if (badge) badge.textContent = 'Deploying...';
+      if (status) {
+        status.textContent = `Run completed — Pages still serving previous data.json, retrying (${attempt + 1}/12)...`;
     function renderRangeBar() {
       const bar = document.getElementById('rangeBar');
       bar.innerHTML = '';
@@ -244,9 +882,12 @@
         btn.className = state.range === r ? 'active' : '';
         btn.onclick = () => { state.range = r; renderRangeBar(); renderChart(); };
         bar.appendChild(btn);
-      }
-    }
+}
+      await new Promise((r) => setTimeout(r, 10000));
+}
 
+    if (!refreshed && status) {
+      status.textContent = 'Run completed — Pages deploy is still propagating; click Reload Data in ~30s.';
     function renderTable() {
       const head = document.getElementById('tableHead');
       const body = document.getElementById('tableBody');
@@ -283,7 +924,16 @@
         tr.innerHTML = cells.join('');
         body.appendChild(tr);
       }
-    }
+}
+  } catch (err) {
+    if (dot) dot.className = 'dot error';
+    if (badge) badge.textContent = 'Trigger Failed';
+    if (status) status.textContent = `Fetch Live error: ${err.message}`;
+    throw err;
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '⚡ Fetch Live';
 
     function renderChart() {
       const sym = state.selectedTicker;
@@ -306,8 +956,20 @@
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
       ctx.stroke();
-    }
+}
+  }
+}
 
+function startCountdown() {
+  if (state.timerId) clearInterval(state.timerId);
+  state.timerId = setInterval(() => {
+    state.secondsLeft--;
+    if (state.secondsLeft <= 0) {
+      loadData();
+    } else {
+      const m = String(Math.floor(state.secondsLeft / 60)).padStart(2, '0');
+      const s = String(state.secondsLeft % 60).padStart(2, '0');
+      document.getElementById('countdownBadge').textContent = `Next check: ${m}:${s}`;
     async function loadData() {
       const res = await fetch(`./data.json?t=${Date.now()}`, { cache: 'no-store' });
       state.data = await res.json();
@@ -315,8 +977,29 @@
       renderRangeBar();
       renderTable();
       renderChart();
-    }
+}
+  }, 1000);
+}
 
+document.getElementById('refreshBtn').addEventListener('click', loadData);
+document.getElementById('triggerGhBtn').addEventListener('click', () => triggerGitHubWorkflow(GH_WORKFLOW));
+document.getElementById('alertThreshold').addEventListener('change', e => {
+  state.alertPct = parseFloat(e.target.value);
+  localStorage.setItem(ALERT_KEY, String(state.alertPct));
+  render();
+});
+document.getElementById('resetBtn').addEventListener('click', () => {
+  localStorage.removeItem(STORAGE_KEY);
+  state.blocks = JSON.parse(JSON.stringify(state.defaultBlocks));
+  render();
+});
+document.getElementById('tfGroup').addEventListener('click', e => {
+  if (!e.target.matches('.tf-btn')) return;
+  document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+  state.tf = e.target.dataset.tf;
+  render();
+});
     document.getElementById('reloadBtn').onclick = loadData;
     document.getElementById('fetchBtn').onclick = () => triggerGitHubWorkflow(GH_WORKFLOW).catch(e => {
       console.error(e);
@@ -327,6 +1010,9 @@
       loadData();
     };
 
+loadData();
+startCountdown();
+</script>
     loadData();
   </script>
 </body>
