@@ -186,7 +186,8 @@ let state = {
   tf: '1M',
   alertPct: parseFloat(localStorage.getItem(ALERT_KEY) ?? '-10'),
   secondsLeft: REFRESH_INTERVAL_SEC,
-  timerId: null
+  timerId: null,
+  lastUpdatedAt: null
 };
 
 document.getElementById('alertThreshold').value = String(state.alertPct);
@@ -378,11 +379,15 @@ async function loadData() {
   dot.className = 'dot loading';
   badge.textContent = 'Updating...';
 
+  let updatedAt = null;
+
   try {
     const resp = await fetch(`./data.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const data = await resp.json();
 
+    updatedAt = data.updated_at || null;
+    state.lastUpdatedAt = updatedAt;
     state.defaultBlocks = data.blocks || [];
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
     state.blocks = saved || JSON.parse(JSON.stringify(state.defaultBlocks));
@@ -393,7 +398,7 @@ async function loadData() {
 
     dot.className = 'dot';
     badge.textContent = 'GitHub Live';
-    status.textContent = `Last data update: ${data.updated_at || 'unknown'} (auto-checks every 15 min)`;
+    status.textContent = `Last data update: ${updatedAt || 'unknown'} (auto-checks every 15 min)`;
   } catch (err) {
     dot.className = 'dot error';
     badge.textContent = 'No data.json';
@@ -401,6 +406,7 @@ async function loadData() {
   }
   state.secondsLeft = REFRESH_INTERVAL_SEC;
   render();
+  return updatedAt;
 }
 
 async function triggerGitHubWorkflow(workflowFile = GH_WORKFLOW) {
@@ -437,6 +443,8 @@ async function triggerGitHubWorkflow(workflowFile = GH_WORKFLOW) {
   if (runLink) runLink.style.display = 'none';
 
   try {
+    const previousUpdatedAt = state.lastUpdatedAt;
+
     const res = await fetch(
       `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${workflowFile}/dispatches`,
       { method: 'POST', headers, body: JSON.stringify({ ref: 'main' }) }
@@ -486,11 +494,26 @@ async function triggerGitHubWorkflow(workflowFile = GH_WORKFLOW) {
       }
     }
 
-    if (status) {
-      status.textContent = 'Run completed — reloading data.json...';
+    if (badge) badge.textContent = 'Deploying...';
+    if (status) status.textContent = 'Run completed — waiting for GitHub Pages deploy...';
+
+    let refreshed = false;
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const nextUpdatedAt = await loadData();
+      if (nextUpdatedAt && nextUpdatedAt !== previousUpdatedAt) {
+        refreshed = true;
+        break;
+      }
+      if (badge) badge.textContent = 'Deploying...';
+      if (status) {
+        status.textContent = `Run completed — Pages still serving previous data.json, retrying (${attempt + 1}/12)...`;
+      }
+      await new Promise((r) => setTimeout(r, 10000));
     }
 
-    await loadData({ cacheBust: true });
+    if (!refreshed && status) {
+      status.textContent = 'Run completed — Pages deploy is still propagating; click Reload Data in ~30s.';
+    }
   } catch (err) {
     if (dot) dot.className = 'dot error';
     if (badge) badge.textContent = 'Trigger Failed';
