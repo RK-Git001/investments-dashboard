@@ -6,24 +6,25 @@
 <title>Investments Dashboard — Analysis</title>
 <style>
   :root {
-    --bg: #0f172a;
-    --card: #1e293b;
-    --card-header: #162032;
-    --border: #334155;
-    --text: #f1f5f9;
-    --text-muted: #94a3b8;
-    --accent: #38bdf8;
-    --green: #34d399;
-    --red: #f87171;
-    --amber: #fbbf24;
-    --hover: #273549;
+    --bg: #eef2f6;
+    --card: #ffffff;
+    --card-header: #e2e8f0;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --accent: #0284c7;
+    --accent-soft: #e0f2fe;
+    --green: #15803d;
+    --red: #dc2626;
+    --amber: #b45309;
+    --hover: #f1f5f9;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
     background: var(--bg);
     color: var(--text);
-    padding: 0 16px 48px;
+    padding: 0 18px 56px;
     font-size: 13px;
   }
   .topbar {
@@ -35,19 +36,19 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin: 0 -16px 14px;
-    padding: 14px 16px;
-    background: rgba(30, 41, 59, 0.96);
+    margin: 0 -18px 20px;
+    padding: 14px 18px;
+    background: rgba(255, 255, 255, 0.96);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border);
-    box-shadow: 0 6px 18px rgba(2, 6, 23, 0.45);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
   }
-  .title-area h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+  .title-area h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); }
   .title-area .subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
   .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .badge {
     font-size: 11px; padding: 4px 10px; border-radius: 999px;
-    background: #0f172a; border: 1px solid var(--border); color: var(--text-muted);
+    background: #f8fafc; border: 1px solid var(--border); color: var(--text-muted);
     display: inline-flex; align-items: center; gap: 6px;
   }
   .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
@@ -55,45 +56,81 @@
   .dot.error { background: var(--amber); }
   @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
   button, select {
-    background: #0f172a; color: var(--text); border: 1px solid var(--border);
+    background: #ffffff; color: var(--text); border: 1px solid var(--border);
     border-radius: 6px; padding: 6px 11px; font-size: 12px; cursor: pointer;
     transition: background 0.15s, border-color 0.15s;
   }
   button:hover, select:hover { background: var(--hover); border-color: var(--accent); }
   button:disabled { opacity: 0.6; cursor: not-allowed; }
-  button.primary { background: #0284c7; border-color: #0284c7; color: #fff; font-weight: 500; }
+  button.primary { background: #0284c7; border-color: #0284c7; color: #ffffff; font-weight: 600; }
   button.primary:hover { background: #0369a1; }
-  button.gh-btn { background: #1e293b; border-color: var(--accent); color: var(--accent); font-weight: 500; }
+  button.gh-btn { background: var(--accent-soft); border-color: #7dd3fc; color: #0369a1; font-weight: 600; }
+  button.gh-btn:hover { background: #bae6fd; }
   .tf-group { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
-  .tf-btn { border: none; border-radius: 0; padding: 5px 10px; background: #0f172a; color: var(--text-muted); font-size: 11px; font-weight: 600; }
-  .tf-btn.active { background: var(--accent); color: #0f172a; }
+  .tf-btn { border: none; border-radius: 0; padding: 5px 10px; background: #f8fafc; color: var(--text-muted); font-size: 11px; font-weight: 700; }
+  .tf-btn:hover { background: #e2e8f0; color: var(--text); }
+  .tf-btn.active { background: var(--accent); color: #ffffff; }
   .alert-banner {
     display: none;
-    background: rgba(248, 113, 113, 0.12);
-    border: 1px solid rgba(248, 113, 113, 0.45);
+    background: #fef2f2;
+    border: 1px solid #fca5a5;
+    border-left: 4px solid var(--red);
     border-radius: 10px;
-    padding: 10px 14px;
-    margin-bottom: 14px;
+    padding: 11px 14px;
+    margin-bottom: 20px;
     font-size: 12px;
     line-height: 1.5;
+    color: #7f1d1d;
   }
   .alert-banner strong { color: var(--red); }
   .alert-pill {
     display: inline-block;
-    background: rgba(248, 113, 113, 0.18);
-    border: 1px solid rgba(248, 113, 113, 0.4);
-    color: #fecaca;
+    background: #fee2e2;
+    border: 1px solid #fca5a5;
+    color: #991b1b;
     padding: 2px 7px;
     border-radius: 999px;
     font-size: 11px;
     margin: 2px 4px 2px 0;
+    font-weight: 600;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
-  .block-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 16px; overflow: hidden; }
-  .block-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; background: var(--card-header); border-bottom: 1px solid var(--border); }
-  .block-title { font-size: 14px; font-weight: 600; color: #e2e8f0; }
+  .block-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    margin-bottom: 24px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  }
+  .block-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--card-header);
+    border-bottom: 2px solid #94a3b8;
+  }
+  .block-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
   .block-actions { display: flex; align-items: center; gap: 8px; }
-  .add-input { background: #0f172a; border: 1px solid var(--border); color: var(--text); padding: 4px 8px; border-radius: 5px; font-size: 12px; width: 105px; text-transform: uppercase; }
+  .add-input {
+    background: #ffffff;
+    border: 1px solid #94a3b8;
+    color: var(--text);
+    padding: 4px 8px;
+    border-radius: 5px;
+    font-size: 12px;
+    width: 105px;
+    text-transform: uppercase;
+  }
   .add-input:focus { outline: none; border-color: var(--accent); }
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   table {
@@ -113,54 +150,62 @@
   col.c-del { width: 38px; }
   th, td {
     padding: 8px 8px;
-    border-bottom: 1px solid #263345;
+    border-bottom: 1px solid #e2e8f0;
     text-align: right;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  th { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; background: #1a2538; }
+  th {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    background: #f8fafc;
+    border-bottom: 1px solid var(--border);
+  }
   th.left, td.left {
     position: sticky;
     left: 0;
     z-index: 20;
     text-align: left;
-    border-right: 1px solid var(--border);
-    box-shadow: 4px 0 10px rgba(2, 6, 23, 0.35);
+    border-right: 2px solid var(--border);
+    box-shadow: 4px 0 8px rgba(15, 23, 42, 0.06);
   }
-  th.left { background: #1a2538; z-index: 25; }
-  td.left { background: var(--card); }
-  tr.alert-row td.left { background: #2a2130; }
+  th.left { background: #f1f5f9; z-index: 25; }
+  td.left { background: #ffffff; }
+  tr.alert-row td.left { background: #fef2f2; }
   tr:hover td { background: var(--hover); }
-  tr.alert-row td { background: rgba(248, 113, 113, 0.08); }
-  tr.alert-row:hover td { background: rgba(248, 113, 113, 0.14); }
+  tr.alert-row td { background: #fff5f5; }
+  tr.alert-row:hover td { background: #fee2e2; }
   tr:hover td.left { background: var(--hover); }
-  tr.alert-row:hover td.left { background: #332536; }
+  tr.alert-row:hover td.left { background: #fee2e2; }
   tr:last-child td { border-bottom: none; }
   th.low-col {
     color: #64748b;
-    font-weight: 500;
+    font-weight: 600;
     font-size: 10px;
-    background: #162032;
-    border-left: 1px solid rgba(148, 163, 184, 0.12);
+    background: #f1f5f9;
+    border-left: 1px solid #e2e8f0;
   }
   td.low-col {
-    background: rgba(15, 23, 42, 0.28);
-    border-left: 1px solid rgba(148, 163, 184, 0.08);
-    opacity: 0.78;
+    background: #f8fafc;
+    border-left: 1px solid #e2e8f0;
+    color: var(--text-muted);
   }
   td.low-col .num {
     font-size: 11px;
-    color: var(--text-muted);
+    color: #64748b;
     font-weight: 400;
   }
   td.low-col .sub-pct {
     font-size: 9.5px;
-    opacity: 0.85;
+    opacity: 0.9;
   }
-  .company-name { font-weight: 500; color: #f8fafc; overflow: hidden; text-overflow: ellipsis; }
-  .ticker-symbol { font-size: 11px; color: var(--accent); font-weight: 600; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .pending-tag { font-size: 10px; color: var(--amber); margin-left: 5px; }
+  .company-name { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+  .ticker-symbol { font-size: 11px; color: var(--accent); font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .pending-tag { font-size: 10px; color: var(--amber); margin-left: 5px; font-weight: 600; }
   .num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
   .sub-pct { display: block; font-size: 10.5px; margin-top: 1px; }
   .pos { color: var(--green); }
@@ -168,7 +213,7 @@
   .muted { color: var(--text-muted); }
   .ts { font-size: 11px; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   .remove-btn { background: transparent; border: none; color: var(--text-muted); font-size: 15px; padding: 2px 6px; line-height: 1; border-radius: 4px; }
-  .remove-btn:hover { color: var(--red); background: rgba(248, 113, 113, 0.12); }
+  .remove-btn:hover { color: var(--red); background: #fee2e2; }
   .spark-cell { text-align: center; }
   .spark-wrap { display: inline-flex; align-items: center; gap: 6px; }
   .spark-svg { display: inline-block; vertical-align: middle; }
@@ -194,8 +239,8 @@
     <div class="tf-group" id="tfGroup" title="Sparkline Chart Timeframe">
       <button class="tf-btn" data-tf="1D">1D</button>
       <button class="tf-btn active" data-tf="1M">1M</button>
-      <button class="tf-btn" data-tf="YTD">YTD</button>
       <button class="tf-btn" data-tf="3M">3M</button>
+      <button class="tf-btn" data-tf="YTD">YTD</button>
       <button class="tf-btn" data-tf="1Y">1Y</button>
       <button class="tf-btn" data-tf="5Y">5Y</button>
     </div>
@@ -225,7 +270,7 @@ const GH_OWNER = 'RK-Git001';
 const GH_REPO = 'investments-dashboard';
 const GH_WORKFLOW = 'update.yml';
 const REFRESH_INTERVAL_SEC = 15 * 60;
-const EMPTY_CHARTS = () => ({ '1D': {}, '1M': {}, 'YTD': {}, '3M': {}, '1Y': {}, '5Y': {} });
+const EMPTY_CHARTS = () => ({ '1D': {}, '1M': {}, '3M': {}, 'YTD': {}, '1Y': {}, '5Y': {} });
 
 let state = {
   blocks: [],
@@ -286,16 +331,16 @@ function makeSparkline(series, tf = state.tf, width = 96, height = 26) {
   const maxPt = coords.reduce((a, b) => (b.v > a.v ? b : a), coords[0]);
 
   const isUp = series[series.length - 1] >= series[0];
-  const color = isUp ? '#34d399' : '#f87171';
+  const color = isUp ? '#15803d' : '#dc2626';
   const title = `${tf} | Start: ${fmtPrice(series[0])} | End: ${fmtPrice(series[series.length - 1])} | Low: ${fmtPrice(min)} | High: ${fmtPrice(max)}`;
 
   return `<div class="spark-wrap" title="${title}">
     <svg class="spark-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-      <line x1="0" y1="${maxPt.y.toFixed(1)}" x2="${width}" y2="${maxPt.y.toFixed(1)}" stroke="#34d399" stroke-opacity="0.25" stroke-dasharray="2,2" />
-      <line x1="0" y1="${minPt.y.toFixed(1)}" x2="${width}" y2="${minPt.y.toFixed(1)}" stroke="#f87171" stroke-opacity="0.25" stroke-dasharray="2,2" />
-      <polyline fill="none" stroke="${color}" stroke-width="1.6" points="${pts}" />
-      <circle cx="${maxPt.x.toFixed(1)}" cy="${maxPt.y.toFixed(1)}" r="2" fill="#34d399" />
-      <circle cx="${minPt.x.toFixed(1)}" cy="${minPt.y.toFixed(1)}" r="2" fill="#f87171" />
+      <line x1="0" y1="${maxPt.y.toFixed(1)}" x2="${width}" y2="${maxPt.y.toFixed(1)}" stroke="#15803d" stroke-opacity="0.3" stroke-dasharray="2,2" />
+      <line x1="0" y1="${minPt.y.toFixed(1)}" x2="${width}" y2="${minPt.y.toFixed(1)}" stroke="#dc2626" stroke-opacity="0.3" stroke-dasharray="2,2" />
+      <polyline fill="none" stroke="${color}" stroke-width="1.7" points="${pts}" />
+      <circle cx="${maxPt.x.toFixed(1)}" cy="${maxPt.y.toFixed(1)}" r="2" fill="#15803d" />
+      <circle cx="${minPt.x.toFixed(1)}" cy="${minPt.y.toFixed(1)}" r="2" fill="#dc2626" />
     </svg>
     <span class="spark-hl">
       <span class="pos">H ${fmtPrice(max)}</span>
@@ -346,10 +391,10 @@ function render() {
         <td class="spark-cell">${makeSparkline(sparkData, state.tf)}</td>
         <td>${renderCellWithPct(price, m.high_1m)}</td>
         <td class="low-col">${renderCellWithPct(price, m.low_1m)}</td>
-        <td>${renderCellWithPct(price, m.high_ytd)}</td>
-        <td class="low-col">${renderCellWithPct(price, m.low_ytd)}</td>
         <td>${renderCellWithPct(price, m.high_3m)}</td>
         <td class="low-col">${renderCellWithPct(price, m.low_3m)}</td>
+        <td>${renderCellWithPct(price, m.high_ytd)}</td>
+        <td class="low-col">${renderCellWithPct(price, m.low_ytd)}</td>
         <td>${renderCellWithPct(price, m.high_12m)}</td>
         <td class="low-col">${renderCellWithPct(price, m.low_12m)}</td>
         <td>${renderCellWithPct(price, m.high_3y)}</td>
@@ -366,7 +411,7 @@ function render() {
 
     return `<div class="block-card" id="block-${block.id}">
       <div class="block-header">
-        <div class="block-title">${block.name} <span class="muted" style="font-weight:400;font-size:12px;">(${block.tickers.length})</span></div>
+        <div class="block-title">${block.name} <span class="muted" style="font-weight:500;font-size:12px;">(${block.tickers.length})</span></div>
         <div class="block-actions">
           <input class="add-input" id="input-${block.id}" type="text" placeholder="e.g. SPY" onkeydown="if(event.key==='Enter') addTicker('${block.id}')" />
           <button onclick="addTicker('${block.id}')">+ Add Ticker</button>
@@ -405,12 +450,12 @@ function render() {
               <th class="spark-cell">Chart (${state.tf})</th>
               <th>1M High</th>
               <th class="low-col">1M Low</th>
-              <th>YTD High</th>
-              <th class="low-col">YTD Low</th>
               <th>3M High</th>
               <th class="low-col">3M Low</th>
-              <th>12M High</th>
-              <th class="low-col">12M Low</th>
+              <th>YTD High</th>
+              <th class="low-col">YTD Low</th>
+              <th>1Y High</th>
+              <th class="low-col">1Y Low</th>
               <th>3Y High</th>
               <th class="low-col">3Y Low</th>
               <th>5Y High</th>
