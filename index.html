@@ -141,8 +141,7 @@
     table-layout: fixed;
   }
   col.c-name { width: 220px; }
-  col.c-price { width: 104px; }
-  col.c-ts { width: 132px; }
+  col.c-price { width: 132px; }
   col.c-1d { width: 86px; }
   col.c-spark { width: 184px; }
   col.c-stat { width: 88px; }
@@ -211,7 +210,7 @@
   .pos { color: var(--green); }
   .neg { color: var(--red); }
   .muted { color: var(--text-muted); }
-  .ts { font-size: 11px; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .ts { display: block; font-size: 10px; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
   .remove-btn { background: transparent; border: none; color: var(--text-muted); font-size: 15px; padding: 2px 6px; line-height: 1; border-radius: 4px; }
   .remove-btn:hover { color: var(--red); background: #fee2e2; }
   .spark-cell { text-align: center; }
@@ -386,8 +385,7 @@ function render() {
           <div class="company-name">${name}</div>
           <span class="ticker-symbol">${ticker}</span>${pendingBadge}
         </td>
-        <td class="num"><strong>${fmtPrice(price)}</strong></td>
-        <td class="ts">${ts}</td>
+        <td class="num"><strong>${fmtPrice(price)}</strong><span class="ts">${ts}</span></td>
         <td class="num ${pctClass(chg)}">${fmtPct(chg)}</td>
         <td class="spark-cell">${makeSparkline(sparkData, state.tf)}</td>
         <td>${renderCellWithPct(price, m.high_1m)}</td>
@@ -423,7 +421,6 @@ function render() {
           <colgroup>
             <col class="c-name">
             <col class="c-price">
-            <col class="c-ts">
             <col class="c-1d">
             <col class="c-spark">
             <col class="c-stat">
@@ -446,7 +443,6 @@ function render() {
             <tr>
               <th class="left">Name / Ticker</th>
               <th>Price</th>
-              <th>Timestamp</th>
               <th>1D Move</th>
               <th class="spark-cell">Chart (${state.tf})</th>
               <th>1M High</th>
@@ -467,7 +463,7 @@ function render() {
             </tr>
           </thead>
           <tbody>
-            ${rowsHtml || `<tr><td colspan="20" class="muted" style="text-align:center;padding:16px;">No tickers in this block. Add one above.</td></tr>`}
+            ${rowsHtml || `<tr><td colspan="19" class="muted" style="text-align:center;padding:16px;">No tickers in this block. Add one above.</td></tr>`}
           </tbody>
         </table>
       </div>
