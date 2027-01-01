@@ -23,20 +23,24 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
     background: var(--bg);
     color: var(--text);
-    padding: 14px 16px 48px;
+    padding: 0 16px 48px;
     font-size: 13px;
   }
   .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 14px;
+    margin: 0 -16px 14px;
     padding: 14px 16px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 10px;
+    background: rgba(30, 41, 59, 0.96);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 6px 18px rgba(2, 6, 23, 0.45);
   }
   .title-area h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
   .title-area .subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
@@ -94,8 +98,9 @@
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   table {
     width: 100%;
-    min-width: 1224px;
-    border-collapse: collapse;
+    min-width: 1740px;
+    border-collapse: separate;
+    border-spacing: 0;
     table-layout: fixed;
   }
   col.c-name { width: 210px; }
@@ -103,7 +108,8 @@
   col.c-ts { width: 124px; }
   col.c-1d { width: 76px; }
   col.c-spark { width: 176px; }
-  col.c-stat { width: 76px; }
+  col.c-stat { width: 74px; }
+  col.c-stat-low { width: 70px; }
   col.c-del { width: 38px; }
   th, td {
     padding: 8px 8px;
@@ -114,11 +120,44 @@
     text-overflow: ellipsis;
   }
   th { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; background: #1a2538; }
-  th.left, td.left { text-align: left; }
+  th.left, td.left {
+    position: sticky;
+    left: 0;
+    z-index: 20;
+    text-align: left;
+    border-right: 1px solid var(--border);
+    box-shadow: 4px 0 10px rgba(2, 6, 23, 0.35);
+  }
+  th.left { background: #1a2538; z-index: 25; }
+  td.left { background: var(--card); }
+  tr.alert-row td.left { background: #2a2130; }
   tr:hover td { background: var(--hover); }
   tr.alert-row td { background: rgba(248, 113, 113, 0.08); }
   tr.alert-row:hover td { background: rgba(248, 113, 113, 0.14); }
+  tr:hover td.left { background: var(--hover); }
+  tr.alert-row:hover td.left { background: #332536; }
   tr:last-child td { border-bottom: none; }
+  th.low-col {
+    color: #64748b;
+    font-weight: 500;
+    font-size: 10px;
+    background: #162032;
+    border-left: 1px solid rgba(148, 163, 184, 0.12);
+  }
+  td.low-col {
+    background: rgba(15, 23, 42, 0.28);
+    border-left: 1px solid rgba(148, 163, 184, 0.08);
+    opacity: 0.78;
+  }
+  td.low-col .num {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+  td.low-col .sub-pct {
+    font-size: 9.5px;
+    opacity: 0.85;
+  }
   .company-name { font-weight: 500; color: #f8fafc; overflow: hidden; text-overflow: ellipsis; }
   .ticker-symbol { font-size: 11px; color: var(--accent); font-weight: 600; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   .pending-tag { font-size: 10px; color: var(--amber); margin-left: 5px; }
@@ -155,6 +194,7 @@
     <div class="tf-group" id="tfGroup" title="Sparkline Chart Timeframe">
       <button class="tf-btn" data-tf="1D">1D</button>
       <button class="tf-btn active" data-tf="1M">1M</button>
+      <button class="tf-btn" data-tf="YTD">YTD</button>
       <button class="tf-btn" data-tf="3M">3M</button>
       <button class="tf-btn" data-tf="1Y">1Y</button>
       <button class="tf-btn" data-tf="5Y">5Y</button>
@@ -185,7 +225,7 @@ const GH_OWNER = 'RK-Git001';
 const GH_REPO = 'investments-dashboard';
 const GH_WORKFLOW = 'update.yml';
 const REFRESH_INTERVAL_SEC = 15 * 60;
-const EMPTY_CHARTS = () => ({ '1D': {}, '1M': {}, '3M': {}, '1Y': {}, '5Y': {} });
+const EMPTY_CHARTS = () => ({ '1D': {}, '1M': {}, 'YTD': {}, '3M': {}, '1Y': {}, '5Y': {} });
 
 let state = {
   blocks: [],
@@ -305,12 +345,19 @@ function render() {
         <td class="num ${pctClass(chg)}">${fmtPct(chg)}</td>
         <td class="spark-cell">${makeSparkline(sparkData, state.tf)}</td>
         <td>${renderCellWithPct(price, m.high_1m)}</td>
-        <td>${renderCellWithPct(price, m.low_1m)}</td>
+        <td class="low-col">${renderCellWithPct(price, m.low_1m)}</td>
+        <td>${renderCellWithPct(price, m.high_ytd)}</td>
+        <td class="low-col">${renderCellWithPct(price, m.low_ytd)}</td>
         <td>${renderCellWithPct(price, m.high_3m)}</td>
+        <td class="low-col">${renderCellWithPct(price, m.low_3m)}</td>
         <td>${renderCellWithPct(price, m.high_12m)}</td>
+        <td class="low-col">${renderCellWithPct(price, m.low_12m)}</td>
         <td>${renderCellWithPct(price, m.high_3y)}</td>
+        <td class="low-col">${renderCellWithPct(price, m.low_3y)}</td>
         <td>${renderCellWithPct(price, m.high_5y)}</td>
+        <td class="low-col">${renderCellWithPct(price, m.low_5y)}</td>
         <td>${renderCellWithPct(price, m.high_all)}</td>
+        <td class="low-col">${renderCellWithPct(price, m.low_all)}</td>
         <td style="text-align:center;">
           <button class="remove-btn" title="Remove ${ticker}" onclick="removeTicker('${block.id}', '${ticker}')">&times;</button>
         </td>
@@ -334,12 +381,19 @@ function render() {
             <col class="c-1d">
             <col class="c-spark">
             <col class="c-stat">
+            <col class="c-stat-low">
             <col class="c-stat">
+            <col class="c-stat-low">
             <col class="c-stat">
+            <col class="c-stat-low">
             <col class="c-stat">
+            <col class="c-stat-low">
             <col class="c-stat">
+            <col class="c-stat-low">
             <col class="c-stat">
+            <col class="c-stat-low">
             <col class="c-stat">
+            <col class="c-stat-low">
             <col class="c-del">
           </colgroup>
           <thead>
@@ -350,17 +404,24 @@ function render() {
               <th>1D Move</th>
               <th class="spark-cell">Chart (${state.tf})</th>
               <th>1M High</th>
-              <th>1M Low</th>
+              <th class="low-col">1M Low</th>
+              <th>YTD High</th>
+              <th class="low-col">YTD Low</th>
               <th>3M High</th>
+              <th class="low-col">3M Low</th>
               <th>12M High</th>
+              <th class="low-col">12M Low</th>
               <th>3Y High</th>
+              <th class="low-col">3Y Low</th>
               <th>5Y High</th>
+              <th class="low-col">5Y Low</th>
               <th>All Time</th>
+              <th class="low-col">All Low</th>
               <th></th>
             </tr>
           </thead>
           <tbody>
-            ${rowsHtml || `<tr><td colspan="13" class="muted" style="text-align:center;padding:16px;">No tickers in this block. Add one above.</td></tr>`}
+            ${rowsHtml || `<tr><td colspan="20" class="muted" style="text-align:center;padding:16px;">No tickers in this block. Add one above.</td></tr>`}
           </tbody>
         </table>
       </div>
