@@ -135,26 +135,24 @@
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   table {
     width: 100%;
-    min-width: 1740px;
+    min-width: 1960px;
     border-collapse: separate;
     border-spacing: 0;
     table-layout: fixed;
   }
-  col.c-name { width: 210px; }
-  col.c-price { width: 88px; }
-  col.c-ts { width: 124px; }
-  col.c-1d { width: 76px; }
-  col.c-spark { width: 176px; }
-  col.c-stat { width: 74px; }
-  col.c-stat-low { width: 70px; }
-  col.c-del { width: 38px; }
+  col.c-name { width: 220px; }
+  col.c-price { width: 104px; }
+  col.c-ts { width: 132px; }
+  col.c-1d { width: 86px; }
+  col.c-spark { width: 184px; }
+  col.c-stat { width: 88px; }
+  col.c-stat-low { width: 84px; }
+  col.c-del { width: 42px; }
   th, td {
     padding: 8px 8px;
     border-bottom: 1px solid #e2e8f0;
     text-align: right;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   th {
     font-size: 11px;
@@ -170,6 +168,8 @@
     left: 0;
     z-index: 20;
     text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
     border-right: 2px solid var(--border);
     box-shadow: 4px 0 8px rgba(15, 23, 42, 0.06);
   }
@@ -206,12 +206,12 @@
   .company-name { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
   .ticker-symbol { font-size: 11px; color: var(--accent); font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   .pending-tag { font-size: 10px; color: var(--amber); margin-left: 5px; font-weight: 600; }
-  .num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
-  .sub-pct { display: block; font-size: 10.5px; margin-top: 1px; }
+  .num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .sub-pct { display: block; font-size: 10.5px; margin-top: 1px; font-variant-numeric: tabular-nums; }
   .pos { color: var(--green); }
   .neg { color: var(--red); }
   .muted { color: var(--text-muted); }
-  .ts { font-size: 11px; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .ts { font-size: 11px; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
   .remove-btn { background: transparent; border: none; color: var(--text-muted); font-size: 15px; padding: 2px 6px; line-height: 1; border-radius: 4px; }
   .remove-btn:hover { color: var(--red); background: #fee2e2; }
   .spark-cell { text-align: center; }
@@ -224,6 +224,7 @@
     text-align: left;
     font-size: 10px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
   }
 </style>
 </head>
@@ -660,7 +661,6 @@ async function loadData() {
     status.textContent = `Run the GitHub Action once to generate data.json (${err.message})`;
   }
 
-  // Pull latest tickers.json from GitHub so phone edits appear on notebook without Reset Layout
   try {
     const rawUrl = `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/main/tickers.json?t=${Date.now()}`;
     const tResp = await fetch(rawUrl, { cache: 'no-store' });
@@ -670,9 +670,7 @@ async function loadData() {
         remoteBlocks = tDoc.blocks;
       }
     }
-  } catch (_) {
-    // Keep data.json blocks or localStorage fallback if raw fetch fails
-  }
+  } catch (_) {}
 
   if (data) {
     state.defaultBlocks = remoteBlocks || data.blocks || [];
@@ -732,119 +730,4 @@ async function triggerGitHubWorkflow(workflowFile = GH_WORKFLOW) {
       { method: 'POST', headers, body: JSON.stringify({ ref: 'main' }) }
     );
 
-    if (res.status === 401 || res.status === 403) {
-      localStorage.removeItem(GH_TOKEN_KEY);
-      throw new Error('GitHub token rejected; cleared from localStorage.');
-    }
-    if (!res.ok) throw new Error(`Dispatch failed: ${res.status}`);
-
-    const triggeredAt = new Date().toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    });
-    if (dot) dot.className = 'dot loading';
-    if (badge) badge.textContent = 'Queued';
-    if (status) status.textContent = `Workflow dispatched at ${triggeredAt} — waiting for run to complete...`;
-    if (btn) btn.textContent = '⏳ Running...';
-
-    const startedAt = Date.now();
-
-    for (let i = 0; i < 36; i++) {
-      await new Promise((r) => setTimeout(r, 5000));
-      const runsRes = await fetch(
-        `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/runs?event=workflow_dispatch&per_page=5`,
-        { headers }
-      );
-      if (!runsRes.ok) continue;
-      const { workflow_runs = [] } = await runsRes.json();
-      const run = workflow_runs.find(
-        (r) => r.path?.endsWith(workflowFile) && new Date(r.created_at).getTime() >= startedAt - 15000
-      );
-      if (run) {
-        if (runLink && run.html_url) {
-          runLink.href = run.html_url;
-          runLink.style.display = 'inline';
-        }
-        if (status && run.status !== 'completed') {
-          status.textContent = `Workflow ${run.status} (triggered at ${triggeredAt}) — refreshing when done...`;
-        }
-        if (run.status === 'completed') {
-          if (run.conclusion !== 'success') throw new Error(`Workflow ${run.conclusion}`);
-          break;
-        }
-      }
-    }
-
-    if (badge) badge.textContent = 'Deploying...';
-    if (status) status.textContent = 'Run completed — waiting for GitHub Pages deploy...';
-
-    let refreshed = false;
-    for (let attempt = 0; attempt < 12; attempt++) {
-      const nextUpdatedAt = await loadData();
-      if (nextUpdatedAt && nextUpdatedAt !== previousUpdatedAt) {
-        refreshed = true;
-        break;
-      }
-      if (badge) badge.textContent = 'Deploying...';
-      if (status) {
-        status.textContent = `Run completed — Pages still serving previous data.json, retrying (${attempt + 1}/12)...`;
-      }
-      await new Promise((r) => setTimeout(r, 10000));
-    }
-
-    if (!refreshed && status) {
-      status.textContent = 'Run completed — Pages deploy is still propagating; click Reload Data in ~30s.';
-    }
-  } catch (err) {
-    if (dot) dot.className = 'dot error';
-    if (badge) badge.textContent = 'Trigger Failed';
-    if (status) status.textContent = `Fetch Live error: ${err.message}`;
-    throw err;
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = '⚡ Fetch Live';
-    }
-  }
-}
-
-function startCountdown() {
-  if (state.timerId) clearInterval(state.timerId);
-  state.timerId = setInterval(() => {
-    state.secondsLeft--;
-    if (state.secondsLeft <= 0) {
-      loadData();
-    } else {
-      const m = String(Math.floor(state.secondsLeft / 60)).padStart(2, '0');
-      const s = String(state.secondsLeft % 60).padStart(2, '0');
-      document.getElementById('countdownBadge').textContent = `Next check: ${m}:${s}`;
-    }
-  }, 1000);
-}
-
-document.getElementById('refreshBtn').addEventListener('click', loadData);
-document.getElementById('triggerGhBtn').addEventListener('click', () => triggerGitHubWorkflow(GH_WORKFLOW));
-document.getElementById('alertThreshold').addEventListener('change', e => {
-  state.alertPct = parseFloat(e.target.value);
-  localStorage.setItem(ALERT_KEY, String(state.alertPct));
-  render();
-});
-document.getElementById('resetBtn').addEventListener('click', () => {
-  localStorage.removeItem(STORAGE_KEY);
-  state.blocks = JSON.parse(JSON.stringify(state.defaultBlocks));
-  render();
-});
-document.getElementById('tfGroup').addEventListener('click', e => {
-  if (!e.target.matches('.tf-btn')) return;
-  document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
-  e.target.classList.add('active');
-  state.tf = e.target.dataset.tf;
-  render();
-});
-
-loadData();
-startCountdown();
-</script>
-</body>
-</html>
+    if (res.status ===
