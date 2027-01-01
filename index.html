@@ -730,4 +730,80 @@ async function triggerGitHubWorkflow(workflowFile = GH_WORKFLOW) {
       { method: 'POST', headers, body: JSON.stringify({ ref: 'main' }) }
     );
 
-    if (res.status ===
+    if (res.status === 401 || res.status === 403) {
+      localStorage.removeItem(GH_TOKEN_KEY);
+      throw new Error('GitHub token rejected (check Actions: Read & write).');
+    }
+    if (!res.ok && res.status !== 204) {
+      throw new Error(`Dispatch failed (HTTP ${res.status})`);
+    }
+
+    if (dot) dot.className = 'dot loading';
+    if (badge) badge.textContent = 'Running...';
+    if (status) status.textContent = 'Workflow triggered — waiting for data.json update...';
+
+    // Poll briefly for a new updated_at timestamp
+    const deadline = Date.now() + 90 * 1000;
+    while (Date.now() < deadline) {
+      await new Promise(r => setTimeout(r, 6000));
+      const updated = await loadData();
+      if (updated && updated !== previousUpdatedAt) {
+        if (status) status.textContent = `Updated to ${updated} (auto-checks every 15 min)`;
+        break;
+      }
+    }
+  } catch (err) {
+    if (dot) dot.className = 'dot error';
+    if (badge) badge.textContent = 'Dispatch Error';
+    if (status) status.textContent = `Fetch Live failed: ${err.message}`;
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '⚡ Fetch Live';
+    }
+  }
+}
+
+function startCountdown() {
+  if (state.timerId) clearInterval(state.timerId);
+  const el = document.getElementById('countdownBadge');
+  state.timerId = setInterval(() => {
+    state.secondsLeft = Math.max(0, state.secondsLeft - 1);
+    const mins = String(Math.floor(state.secondsLeft / 60)).padStart(2, '0');
+    const secs = String(state.secondsLeft % 60).padStart(2, '0');
+    if (el) el.textContent = `Next check: ${mins}:${secs}`;
+    if (state.secondsLeft === 0) {
+      loadData();
+    }
+  }, 1000);
+}
+
+document.getElementById('refreshBtn').addEventListener('click', () => loadData());
+document.getElementById('triggerGhBtn').addEventListener('click', () => triggerGitHubWorkflow(GH_WORKFLOW));
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  localStorage.removeItem(STORAGE_KEY);
+  state.blocks = JSON.parse(JSON.stringify(state.defaultBlocks));
+  render();
+});
+
+document.getElementById('alertThreshold').addEventListener('change', (e) => {
+  state.alertPct = parseFloat(e.target.value);
+  localStorage.setItem(ALERT_KEY, String(state.alertPct));
+  render();
+});
+
+document.querySelectorAll('#tfGroup .tf-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#tfGroup .tf-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.tf = btn.dataset.tf;
+    render();
+  });
+});
+
+startCountdown();
+loadData();
+</script>
+</body>
+</html>
