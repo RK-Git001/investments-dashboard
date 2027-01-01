@@ -644,17 +644,40 @@ async function loadData() {
   badge.textContent = 'Updating...';
 
   let updatedAt = null;
+  let data = null;
+  let remoteBlocks = null;
 
   try {
     const resp = await fetch(`./data.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const data = await resp.json();
-
+    data = await resp.json();
     updatedAt = data.updated_at || null;
     state.lastUpdatedAt = updatedAt;
-    state.defaultBlocks = data.blocks || [];
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-    state.blocks = saved || JSON.parse(JSON.stringify(state.defaultBlocks));
+    remoteBlocks = data.blocks || null;
+  } catch (err) {
+    dot.className = 'dot error';
+    badge.textContent = 'No data.json';
+    status.textContent = `Run the GitHub Action once to generate data.json (${err.message})`;
+  }
+
+  // Pull latest tickers.json from GitHub so phone edits appear on notebook without Reset Layout
+  try {
+    const rawUrl = `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/main/tickers.json?t=${Date.now()}`;
+    const tResp = await fetch(rawUrl, { cache: 'no-store' });
+    if (tResp.ok) {
+      const tDoc = await tResp.json();
+      if (Array.isArray(tDoc.blocks)) {
+        remoteBlocks = tDoc.blocks;
+      }
+    }
+  } catch (_) {
+    // Keep data.json blocks or localStorage fallback if raw fetch fails
+  }
+
+  if (data) {
+    state.defaultBlocks = remoteBlocks || data.blocks || [];
+    state.blocks = JSON.parse(JSON.stringify(state.defaultBlocks));
+    saveBlocks();
     state.names = data.names || {};
     state.live = data.live || {};
     state.metrics = data.metrics || {};
@@ -663,11 +686,13 @@ async function loadData() {
     dot.className = 'dot';
     badge.textContent = 'GitHub Live';
     status.textContent = `Last data update: ${updatedAt || 'unknown'} (auto-checks every 15 min)`;
-  } catch (err) {
-    dot.className = 'dot error';
-    badge.textContent = 'No data.json';
-    status.textContent = `Run the GitHub Action once to generate data.json (${err.message})`;
+  } else {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (Array.isArray(saved) && saved.length) {
+      state.blocks = saved;
+    }
   }
+
   state.secondsLeft = REFRESH_INTERVAL_SEC;
   render();
   return updatedAt;
